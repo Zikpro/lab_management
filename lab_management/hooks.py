@@ -1,0 +1,30 @@
+app_name = "lab_management"
+app_title = "Lab Management"
+app_publisher = "ZIKPRO LTD"
+app_description = (
+	"Materials testing laboratory management: sample registration, test worksheets "
+	"against published standards, technical review, and numbered test certificates. "
+	"Country-blind by design."
+)
+app_email = "info@zikpro.com"
+app_license = "gpl-3.0"
+
+# The lab bills work to customers and charges internal tests to projects, so it
+# needs the Selling, Stock, Asset and Accounts doctypes ERPNext provides.
+required_apps = ["frappe", "erpnext"]
+
+# Each item in the list will be shown as an app in the apps page
+add_to_apps_screen = [
+	{
+		"name": "lab_management",
+		"title": "Lab Management",
+		# Must match the desk route convention of the installed Frappe version --
+		# a route that does not resolve leaves the desk redirecting to /undefined.
+		"route": "/app/lab-management",
+		# Frappe's icon-generation loop reads app_details[0]["logo"] for every
+		# installed app in a single pass and aborts on the first exception, so
+		# a missing key here blocks app-tile creation for every app installed
+		# afterwards -- the "Error creating icons 'logo'" seen on install.
+		"logo": "/assets/frappe/images/frappe-framework-logo.svg",
+	}
+]
