@@ -9,6 +9,8 @@ and are created on install and re-checked on every migrate so an existing site
 picks up later additions without needing a one-shot patch.
 """
 
+import json
+
 import frappe
 
 LAB_ROLES = (
@@ -35,21 +37,47 @@ def after_migrate():
 
 
 def sync_workspace():
-	"""Keep the workspace's app and icon correct on sites that already have it.
+	"""Keep the shipped workspace in step with the database.
 
-	Migrate will not overwrite a Workspace record that already exists, so a
-	change to the shipped JSON reaches new installs only. A workspace with no
-	app is orphaned -- present in the database, invisible in every sidebar.
+	Migrate will not overwrite a Workspace record that already exists, so
+	every change to the shipped JSON -- the app it belongs to, its icon, and
+	the links and shortcuts that make it more than an empty page -- reaches
+	new installs only. A workspace with no app is orphaned, present in the
+	database and invisible in every sidebar; a workspace with no links is
+	visible and useless, which is how this one first shipped.
 	"""
 	if not frappe.db.exists("Workspace", "Lab Management"):
 		return
 
-	desired = {"app": "lab_management", "icon": "tool", "public": 1}
-	current = frappe.db.get_value("Workspace", "Lab Management", list(desired), as_dict=True)
+	source = frappe.get_app_path(
+		"lab_management", "lab_management", "workspace", "lab_management", "lab_management.json"
+	)
+	with open(source) as f:
+		shipped = json.load(f)
 
-	changed = {k: v for k, v in desired.items() if current.get(k) != v}
-	if changed:
-		frappe.db.set_value("Workspace", "Lab Management", changed)
+	doc = frappe.get_doc("Workspace", "Lab Management")
+	before = (doc.app, doc.icon, doc.type, doc.content, len(doc.links), len(doc.shortcuts))
+
+	doc.app = shipped["app"]
+	doc.icon = shipped["icon"]
+	# v16 made this mandatory and the workspace shipped without it, which
+	# leaves the record unsaveable and the page empty.
+	doc.type = shipped.get("type") or "Workspace"
+	doc.indicator_color = shipped.get("indicator_color")
+	doc.public = 1
+	doc.content = shipped["content"]
+
+	# The navigation is ours to define; anything a user pinned lives on their
+	# own private workspace, not on this one.
+	doc.set("links", [])
+	for row in shipped["links"]:
+		doc.append("links", row)
+	doc.set("shortcuts", [])
+	for row in shipped["shortcuts"]:
+		doc.append("shortcuts", row)
+
+	if before != (doc.app, doc.icon, doc.type, doc.content, len(doc.links), len(doc.shortcuts)):
+		doc.save(ignore_permissions=True)
 		frappe.clear_cache()
 
 

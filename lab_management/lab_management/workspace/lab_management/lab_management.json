@@ -1,19 +1,96 @@
 {
  "app": "lab_management",
  "charts": [],
- "content": "[{\"id\":\"labheader1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Lab Management</b></span>\",\"col\":12}},{\"id\":\"labtestingcard\",\"type\":\"card\",\"data\":{\"card_name\":\"Testing\",\"col\":4}},{\"id\":\"labequipcard\",\"type\":\"card\",\"data\":{\"card_name\":\"Equipment & Standards\",\"col\":4}},{\"id\":\"labreportcard\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}}]",
+ "content": "[{\"id\": \"labheader1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Lab Management</b></span>\", \"col\": 12}}, {\"id\": \"labsc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Test Worksheet\", \"col\": 4}}, {\"id\": \"labsc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Laboratory Sample\", \"col\": 4}}, {\"id\": \"labsc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Test Method\", \"col\": 4}}, {\"id\": \"labspacer\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"labtestingcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Testing\", \"col\": 4}}, {\"id\": \"labmethodcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Methods & Settings\", \"col\": 4}}]",
  "creation": "2026-08-01 00:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
  "for_user": "",
  "hide_custom": 0,
- "icon": "tool",
+ "icon": "quality",
  "idx": 0,
- "indicator_color": "blue",
+ "indicator_color": "cyan",
  "is_hidden": 0,
  "label": "Lab Management",
- "links": [],
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Testing",
+   "link_count": 3,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Laboratory Job",
+   "link_count": 0,
+   "link_to": "Laboratory Job",
+   "link_type": "DocType",
+   "onboard": 1,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Laboratory Sample",
+   "link_count": 0,
+   "link_to": "Laboratory Sample",
+   "link_type": "DocType",
+   "onboard": 1,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Test Worksheet",
+   "link_count": 0,
+   "link_to": "Test Worksheet",
+   "link_type": "DocType",
+   "onboard": 1,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Methods & Settings",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Test Method",
+   "link_count": 0,
+   "link_to": "Test Method",
+   "link_type": "DocType",
+   "onboard": 1,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Laboratory Settings",
+   "link_count": 0,
+   "link_to": "Laboratory Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "only_for_countries": "",
+   "type": "Link"
+  }
+ ],
  "modified": "2026-08-01 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Lab Management",
@@ -25,6 +102,29 @@
  "quick_lists": [],
  "roles": [],
  "sequence_id": 1.0,
- "shortcuts": [],
- "title": "Lab Management"
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Test Worksheet",
+   "link_to": "Test Worksheet",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Laboratory Sample",
+   "link_to": "Laboratory Sample",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Test Method",
+   "link_to": "Test Method",
+   "type": "DocType"
+  }
+ ],
+ "title": "Lab Management",
+ "type": "Workspace"
 }
