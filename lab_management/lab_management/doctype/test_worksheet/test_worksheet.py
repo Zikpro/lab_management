@@ -210,10 +210,19 @@ class TestWorksheet(Document):
 		action = self.settings().calibration_expiry_action or "Block"
 		today = getdate(nowdate())
 
+		# On a site where this app's migration has not run yet -- a restore
+		# still catching up, or an install part way through -- the Asset
+		# field this falls back to may not exist. frappe.db.get_value refuses
+		# to query a field absent from the DocType's meta, which would
+		# otherwise turn a missing column into a hard save failure on every
+		# worksheet that names an apparatus, rather than the "not recorded"
+		# it already handles just below.
+		asset_has_field = frappe.get_meta("Asset").has_field("custom_calibration_due")
+
 		for row in self.equipment:
-			due = row.calibration_due or frappe.db.get_value(
-				"Asset", row.asset, "custom_calibration_due"
-			)
+			due = row.calibration_due
+			if not due and asset_has_field:
+				due = frappe.db.get_value("Asset", row.asset, "custom_calibration_due")
 			if not due:
 				row.calibration_status = "Not recorded"
 				continue

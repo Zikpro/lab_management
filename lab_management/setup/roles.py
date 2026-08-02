@@ -27,6 +27,7 @@ def after_install():
 	sync_workspace()
 	backfill_reading_taken()
 	seed_methods_if_never_seeded()
+	ensure_asset_calibration_field()
 
 
 def after_migrate():
@@ -34,6 +35,32 @@ def after_migrate():
 	sync_workspace()
 	backfill_reading_taken()
 	seed_methods_if_never_seeded()
+	ensure_asset_calibration_field()
+
+
+def ensure_asset_calibration_field():
+	"""The calibration date an Apparatus row falls back to when the
+	technician does not type one on the worksheet itself.
+
+	A compression machine or a balance is calibrated once and used on many
+	worksheets afterwards, so its due date belongs on the Asset, not retyped
+	every time. Created here rather than shipped as a fixture export so an
+	existing site picks it up on the next migrate the same way a fresh
+	install does, and so a restore from a backup taken before this field
+	existed repairs itself.
+	"""
+	if frappe.db.exists("Custom Field", "Asset-custom_calibration_due"):
+		return
+
+	frappe.get_doc({
+		"doctype": "Custom Field",
+		"dt": "Asset",
+		"fieldname": "custom_calibration_due",
+		"label": "Calibration Due",
+		"fieldtype": "Date",
+		"insert_after": "asset_type",
+	}).insert(ignore_permissions=True)
+	frappe.clear_cache(doctype="Asset")
 
 
 def sync_workspace():

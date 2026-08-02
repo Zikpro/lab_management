@@ -280,3 +280,68 @@ class TestWorksheetFlow(FrappeTestCase):
 		self.assertTrue(all(r.has_value for r in doc.readings))
 		doc.submit()
 		self.assertTrue(doc.certificate_no)
+
+	# --------------------------------------------------------- calibration
+	#
+	# check_calibration() falls back from the worksheet row to a Custom Field
+	# on Asset (custom_calibration_due) when the technician leaves the row's
+	# own date blank. That field is created by ensure_asset_calibration_field
+	# in setup/roles.py on install and migrate -- it does not exist until
+	# then, and a site that has not run it must still be able to save a
+	# worksheet naming an apparatus, not throw a bare "field not permitted"
+	# error from the database layer.
+
+	def test_naming_an_apparatus_with_no_calibration_date_anywhere_is_recorded_not_recorded(self):
+		"""No date on the row, and no date on the Asset: save must not throw."""
+		asset = self._make_asset("Test Compression Machine")
+
+		doc = self.make_worksheet()
+		doc.append("equipment", {"asset": asset.name})
+		doc.insert()  # must not raise
+
+		row = doc.equipment[0]
+		self.assertEqual(row.calibration_status, "Not recorded")
+
+	def test_an_asset_level_calibration_date_is_honoured_when_the_row_has_none(self):
+		"""The Asset-level date is read, not just tolerated -- an expired one
+		blocks the save exactly as an expired row-level date would."""
+		asset = self._make_asset("Test Balance")
+		frappe.db.set_value("Asset", asset.name, "custom_calibration_due", add_days(nowdate(), -1))
+
+		doc = self.make_worksheet()
+		doc.append("equipment", {"asset": asset.name})
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			doc.insert()
+		self.assertIn("lapsed", str(ctx.exception))
+
+	def _make_asset(self, asset_name):
+		"""An Asset just complete enough to save. What check_calibration reads
+		is the custom_calibration_due field and the row it sits on, not
+		ERPNext's depreciation bookkeeping, so this borrows whatever
+		fixed-asset Item and Asset Category the site already has (ERPNext's
+		own demo data, or another app's) rather than building a chart of
+		accounts from nothing.
+		"""
+		item = frappe.db.get_value("Item", {"is_fixed_asset": 1}, ["name", "asset_category"], as_dict=True)
+		if not item:
+			category = frappe.get_all("Asset Category", limit=1)
+			if not category:
+				frappe.get_doc({
+					"doctype": "Asset Category", "asset_category_name": "Test Lab Apparatus",
+				}).insert(ignore_permissions=True, ignore_mandatory=True)
+				category = [{"name": "Test Lab Apparatus"}]
+			code = "Test Lab Apparatus Item"
+			frappe.get_doc({
+				"doctype": "Item", "item_code": code, "item_name": code,
+				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+				"is_fixed_asset": 1, "is_stock_item": 0, "asset_category": category[0].name,
+			}).insert(ignore_permissions=True, ignore_mandatory=True)
+			item = frappe._dict(name=code, asset_category=category[0].name)
+
+		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		return frappe.get_doc({
+			"doctype": "Asset", "asset_name": asset_name,
+			"item_code": item.name, "asset_category": item.asset_category,
+			"company": company, "available_for_use_date": nowdate(),
+			"purchase_date": nowdate(), "gross_purchase_amount": 1000, "net_purchase_amount": 1000,
+		}).insert(ignore_permissions=True, ignore_mandatory=True)
