@@ -62,11 +62,12 @@
    "label": "Unit"
   },
   {
-   "description": "Decimal places. Falls back to Laboratory Settings when left blank.",
+   "description": "Decimal places for the reported figure. Zero reports whole numbers.",
    "fieldname": "precision_places",
    "fieldtype": "Int",
    "label": "Precision",
-   "non_negative": 1
+   "non_negative": 1,
+   "default": "2"
   },
   {
    "default": "1",

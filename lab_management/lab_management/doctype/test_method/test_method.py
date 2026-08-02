@@ -9,17 +9,20 @@ from frappe.utils import now_datetime
 #: Which helper functions each calculation shape is allowed to use. Kept here so
 #: a method author is told at approval time that a formula cannot work, rather
 #: than a technician discovering it mid-test.
+#: Always available, whatever the shape.
+COMMON_HELPERS = {"avg", "sqrt", "ln", "abs", "min", "max", "round", "sum", "len"}
+
 SHAPE_HELPERS = {
-	"Scalar": {"avg", "sqrt", "ln", "abs", "min", "max", "round"},
-	"Hydrostatic": {"avg", "sqrt", "ln", "abs", "min", "max", "round"},
-	"Fraction Weighted": {"avg", "weighted_sum", "abs", "min", "max", "round"},
-	"Sieve Series": {"avg", "cumulative", "pct_passing", "abs", "min", "max", "round"},
+	"Scalar": set(),
+	"Hydrostatic": set(),
+	"Fraction Weighted": {"weighted_sum"},
+	"Sieve Series": {"cumulative", "pct_passing"},
 	"Curve Fit": {
-		"avg", "linreg_slope", "linreg_intercept", "peak_of_parabola",
-		"interp_at", "sqrt", "ln", "abs", "min", "max", "round",
+		"linreg_slope", "linreg_intercept",
+		"peak_of_parabola", "peak_value_of_parabola", "interp_at",
 	},
-	"Multi Specimen": {"avg", "abs", "min", "max", "round"},
-	"Multi Stage": {"avg", "stage", "swell", "interp_at", "abs", "min", "max", "round"},
+	"Multi Specimen": set(),
+	"Multi Stage": {"stage", "swell", "interp_at"},
 }
 
 
@@ -69,7 +72,7 @@ class TestMethod(Document):
 		import re
 
 		allowed = {(row.input_code or "").strip() for row in self.inputs}
-		helpers = SHAPE_HELPERS.get(self.shape, set())
+		helpers = COMMON_HELPERS | SHAPE_HELPERS.get(self.shape, set())
 
 		for row in self.formulas:
 			names = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", row.expression or ""))
