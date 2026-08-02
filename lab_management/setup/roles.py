@@ -22,10 +22,31 @@ LAB_ROLES = (
 
 def after_install():
 	setup_roles()
+	sync_workspace()
 
 
 def after_migrate():
 	setup_roles()
+	sync_workspace()
+
+
+def sync_workspace():
+	"""Keep the workspace's app and icon correct on sites that already have it.
+
+	Migrate will not overwrite a Workspace record that already exists, so a
+	change to the shipped JSON reaches new installs only. A workspace with no
+	app is orphaned -- present in the database, invisible in every sidebar.
+	"""
+	if not frappe.db.exists("Workspace", "Lab Management"):
+		return
+
+	desired = {"app": "lab_management", "icon": "tool", "public": 1}
+	current = frappe.db.get_value("Workspace", "Lab Management", list(desired), as_dict=True)
+
+	changed = {k: v for k, v in desired.items() if current.get(k) != v}
+	if changed:
+		frappe.db.set_value("Workspace", "Lab Management", changed)
+		frappe.clear_cache()
 
 
 def setup_roles():

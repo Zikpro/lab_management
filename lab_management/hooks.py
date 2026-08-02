@@ -25,7 +25,7 @@ add_to_apps_screen = [
 		# installed app in a single pass and aborts on the first exception, so
 		# a missing key here blocks app-tile creation for every app installed
 		# afterwards -- the "Error creating icons 'logo'" seen on install.
-		"logo": "/assets/frappe/images/frappe-framework-logo.svg",
+		"logo": "/assets/lab_management/images/lab-management-logo.svg",
 	}
 ]
 

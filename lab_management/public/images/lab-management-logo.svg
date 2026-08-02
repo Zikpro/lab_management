@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Lab Management">
+  <defs>
+    <linearGradient id="labTile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12868A"/>
+      <stop offset="1" stop-color="#0B5C60"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="100" height="100" rx="22" fill="url(#labTile)"/>
+
+  <!-- conical flask: neck, shoulders, body -->
+  <path d="M41 20 L41 43 L21.5 77 C19.2 81 22 85.5 26.4 85.5 L73.6 85.5 C78 85.5 80.8 81 78.5 77 L59 43 L59 20 Z"
+        fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- liquid, sitting in the base -->
+  <path d="M32.6 62 L67.4 62 L78.5 77 C80.8 81 78 85.5 73.6 85.5 L26.4 85.5 C22 85.5 19.2 81 21.5 77 Z"
+        fill="#7FE3DC"/>
+
+  <!-- lip -->
+  <rect x="35" y="14" width="30" height="6.5" rx="3.25" fill="#FFFFFF"/>
+
+  <!-- rising bubbles -->
+  <circle cx="43" cy="72" r="3.1" fill="#0B5C60" opacity="0.45"/>
+  <circle cx="56" cy="77" r="2.2" fill="#0B5C60" opacity="0.45"/>
+</svg>
