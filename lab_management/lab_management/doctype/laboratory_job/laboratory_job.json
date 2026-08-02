@@ -56,7 +56,8 @@
    "options": "Project",
    "label": "Project",
    "in_standard_filter": 1,
-   "description": "Required for internal work, optional otherwise."
+   "description": "Required for internal work, optional otherwise.",
+   "mandatory_depends_on": "eval:doc.is_internal"
   },
   {
    "fieldname": "customer_po",
@@ -211,7 +212,6 @@
  "sort_order": "DESC",
  "states": [],
  "autoname": "naming_series:",
- "title_field": "customer",
  "track_changes": 1,
  "allow_import": 1,
  "description": "A batch of samples received from one client, or raised against one of the company's own projects."
