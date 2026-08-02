@@ -24,12 +24,14 @@ def after_install():
 	setup_roles()
 	sync_workspace()
 	backfill_reading_taken()
+	seed_methods_if_never_seeded()
 
 
 def after_migrate():
 	setup_roles()
 	sync_workspace()
 	backfill_reading_taken()
+	seed_methods_if_never_seeded()
 
 
 def sync_workspace():
@@ -93,3 +95,26 @@ def backfill_reading_taken():
 		SET has_value = 1
 		WHERE has_value = 0 AND value != 0
 	""")
+
+
+def seed_methods_if_never_seeded():
+	"""Load the laboratory's test methods on a site that has none.
+
+	Runs on migrate as well as install, because an install that failed part
+	way through leaves a site with the doctypes and no methods and nothing
+	would ever put them there -- a fresh install must not depend on a
+	patch that only ever runs on upgrade.
+
+	Guarded on the site having no methods at all rather than on each method
+	individually: once the laboratory has a library, it is theirs. A manager
+	who retires a method must not find it back after the next deployment.
+	"""
+	if frappe.db.count("Test Method"):
+		return
+
+	from lab_management.setup.test_methods import seed_test_methods
+
+	created = seed_test_methods()
+	if created:
+		frappe.db.commit()
+		print(f"Lab Management: seeded {len(created)} test methods")

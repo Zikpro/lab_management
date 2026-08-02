@@ -10,7 +10,7 @@ from frappe.utils import now_datetime
 #: a method author is told at approval time that a formula cannot work, rather
 #: than a technician discovering it mid-test.
 #: Always available, whatever the shape.
-COMMON_HELPERS = {"avg", "sqrt", "ln", "abs", "min", "max", "round", "sum", "len"}
+COMMON_HELPERS = {"avg", "sqrt", "ln", "abs", "min", "max", "round", "sum", "len", "pi", "atan_degrees"}
 
 SHAPE_HELPERS = {
 	"Scalar": set(),

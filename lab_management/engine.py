@@ -220,7 +220,14 @@ def h_swell(before, after, gauge_length):
 	return (float(after) - float(before)) / length * 100.0
 
 
+def h_atan_degrees(value):
+	"""Angle of a gradient, in degrees. Direct shear reports the friction angle."""
+	return math.degrees(math.atan(float(value)))
+
+
 HELPERS = {
+	"pi": math.pi,
+	"atan_degrees": h_atan_degrees,
 	"avg": h_avg,
 	"weighted_sum": h_weighted_sum,
 	"cumulative": h_cumulative,
@@ -338,7 +345,18 @@ def evaluate_method(method, specimen_readings, test_readings=None, default_preci
 					continue
 				raise
 			raw_test[row.output_code] = value
-			per_test[row.output_code] = _round(value, places)
+
+			# A sieve series computes the whole stack in one go -- cumulative
+			# mass and percentage passing are lists, one figure per sieve, and
+			# the sieve is the specimen axis. Spread such a result back across
+			# the specimens so each sieve carries its own number, rather than
+			# storing a list in a field that holds one.
+			if isinstance(value, (list, tuple)) and len(value) == len(indexes):
+				for i, item in zip(indexes, value):
+					raw_specimen[i][row.output_code] = item
+					per_specimen[i][row.output_code] = _round(item, places)
+			else:
+				per_test[row.output_code] = _round(value, places)
 
 	return {
 		"per_specimen": per_specimen,
