@@ -1,0 +1,285 @@
+# Copyright (c) 2026, ZIKPRO LTD and contributors
+# For license information, please see license.txt
+
+import json
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import getdate, now_datetime, nowdate
+
+from lab_management.engine import evaluate_method
+
+
+class TestWorksheet(Document):
+	"""One test on one sample.
+
+	The technician records readings; the method's own formulas turn them into
+	results. Calculation always happens here, on the server, so what is stored
+	is never whatever a browser happened to send.
+	"""
+
+	def validate(self):
+		self.snapshot_method()
+		self.validate_method_matches_sample()
+		self.prepare_readings()
+		self.check_calibration()
+		self.calculate()
+
+	def before_submit(self):
+		self.validate_readings_complete()
+		self.validate_acceptance()
+
+	def on_submit(self):
+		self.issue_certificate()
+
+	# ------------------------------------------------------------------ setup
+
+	def get_method(self):
+		"""The method as it applies to this worksheet.
+
+		Once submitted the snapshot governs, so revising a method never changes
+		a result that has already been authorised.
+		"""
+		if self.docstatus == 1 and self.method_snapshot:
+			return frappe.get_doc(json.loads(self.method_snapshot))
+		return frappe.get_doc("Test Method", self.test_method)
+
+	def snapshot_method(self):
+		"""Copy the method onto this worksheet the first time it is saved."""
+		if self.method_snapshot or not self.test_method:
+			return
+
+		method = frappe.get_doc("Test Method", self.test_method)
+		if method.docstatus != 1:
+			frappe.throw(
+				_("{0} has not been approved yet, so it cannot be used to test a sample.").format(
+					frappe.bold(method.test_name)
+				)
+			)
+
+		self.method_name = method.test_name
+		self.method_standard = method.standard
+		self.method_version = method.name
+		if not self.specimen_count:
+			self.specimen_count = method.specimen_count or self.settings().default_specimen_count or 2
+
+		self.method_snapshot = json.dumps(method.as_dict(no_nulls=True), default=str)
+
+	def settings(self):
+		return frappe.get_cached_doc("Laboratory Settings")
+
+	def validate_method_matches_sample(self):
+		"""A soil method on an aggregate sample is a mistake, not a choice."""
+		if not (self.sample and self.test_method):
+			return
+
+		sample_stream = frappe.db.get_value("Laboratory Sample", self.sample, "material_stream")
+		method_stream = frappe.db.get_value("Test Method", self.test_method, "material_stream")
+		if sample_stream and method_stream and sample_stream != method_stream:
+			frappe.throw(
+				_("{0} is a {1} test, but sample {2} is {3}.").format(
+					frappe.bold(self.method_name or self.test_method),
+					frappe.bold(method_stream),
+					frappe.bold(self.sample),
+					frappe.bold(sample_stream),
+				)
+			)
+
+	def prepare_readings(self):
+		"""Lay out one row per determination per specimen, labelled from the
+		method, so a technician is never asked to type a bare code."""
+		method = self.get_method()
+		if not method.inputs:
+			return
+
+		count = max(1, int(self.specimen_count or 1))
+		existing = {(r.specimen_index, r.input_code): r for r in self.readings}
+		wanted = []
+
+		for row in method.inputs:
+			indexes = range(1, count + 1) if row.scope == "Per Specimen" else [0]
+			for i in indexes:
+				wanted.append((i, row.input_code, row.label, row.unit))
+
+		rebuilt = []
+		for index, code, label, unit in wanted:
+			current = existing.get((index, code))
+			rebuilt.append(
+				{
+					"specimen_index": index,
+					"input_code": code,
+					"label": label,
+					"unit": unit,
+					"value": current.value if current else None,
+				}
+			)
+
+		self.set("readings", rebuilt)
+
+	# ------------------------------------------------------------- calculation
+
+	def collect_readings(self):
+		specimen, test = {}, {}
+		for row in self.readings:
+			if row.value is None:
+				continue
+			if row.specimen_index:
+				specimen.setdefault(row.specimen_index, {})[row.input_code] = row.value
+			else:
+				test[row.input_code] = row.value
+		return specimen, test
+
+	def calculate(self):
+		method = self.get_method()
+		specimen, test = self.collect_readings()
+		if not specimen and not test:
+			self.set("outputs", [])
+			self.overall_verdict = None
+			return
+
+		# A worksheet is filled in over the course of a test, so a draft must
+		# calculate what it can and stay silent about the rest. Completeness is
+		# demanded at authorisation, not while the technician is still working.
+		result = evaluate_method(
+			method,
+			specimen or {1: {}},
+			test,
+			default_precision=self.settings().default_rounding_precision or 2,
+			skip_incomplete=True,
+		)
+
+		labels = {r.output_code: (r.label, r.unit) for r in method.formulas}
+		reported = {r.output_code for r in method.formulas if r.is_reported}
+		verdicts = {v["output_code"]: v for v in result["verdicts"]}
+
+		rows = []
+		for index in sorted(result["per_specimen"]):
+			for code, value in result["per_specimen"][index].items():
+				if code not in reported:
+					continue
+				label, unit = labels.get(code, (code, None))
+				rows.append({"specimen_index": index, "output_code": code, "label": label,
+							 "unit": unit, "value": value})
+
+		for code, value in result["per_test"].items():
+			if code not in reported:
+				continue
+			label, unit = labels.get(code, (code, None))
+			rows.append({"specimen_index": 0, "output_code": code, "label": label,
+						 "unit": unit, "value": value,
+						 "verdict": verdicts.get(code, {}).get("remark")})
+
+		self.set("outputs", rows)
+
+		if result["verdicts"]:
+			failed = [v for v in result["verdicts"] if not v["passed"]]
+			self.overall_verdict = failed[0]["remark"] if failed else result["verdicts"][0]["remark"]
+		else:
+			self.overall_verdict = None
+
+	# ---------------------------------------------------------------- controls
+
+	def check_calibration(self):
+		"""Apparatus out of calibration invalidates the result it produced."""
+		action = self.settings().calibration_expiry_action or "Block"
+		today = getdate(nowdate())
+
+		for row in self.equipment:
+			due = row.calibration_due or frappe.db.get_value(
+				"Asset", row.asset, "custom_calibration_due"
+			)
+			if not due:
+				row.calibration_status = "Not recorded"
+				continue
+
+			if getdate(due) < today:
+				row.calibration_status = "Expired"
+				message = _("Calibration for {0} lapsed on {1}.").format(
+					frappe.bold(row.asset_name or row.asset), frappe.format(due, "Date")
+				)
+				if action == "Block":
+					frappe.throw(message, title=_("Apparatus out of calibration"))
+				frappe.msgprint(message, indicator="orange", alert=True)
+			else:
+				row.calibration_status = "Valid"
+
+	def validate_readings_complete(self):
+		method = self.get_method()
+		required = {r.input_code for r in method.inputs if r.reqd}
+		missing = [
+			f"{r.label or r.input_code}" + (f" (specimen {r.specimen_index})" if r.specimen_index else "")
+			for r in self.readings
+			if r.input_code in required and r.value is None
+		]
+		if missing:
+			frappe.throw(
+				_("These readings have not been recorded: {0}").format(", ".join(missing[:8])),
+				title=_("Incomplete worksheet"),
+			)
+
+	def validate_acceptance(self):
+		if self.settings().failed_acceptance_action != "Block Certificate":
+			return
+
+		method = self.get_method()
+		specimen, test = self.collect_readings()
+		result = evaluate_method(method, specimen or {1: {}}, test)
+		failed = [v for v in result["verdicts"] if not v["passed"]]
+		if failed:
+			frappe.throw(
+				_("{0} is outside the limit of {1}. Laboratory Settings blocks a certificate in this case.").format(
+					frappe.bold(failed[0]["output_code"]), failed[0]["limit"]
+				),
+				title=_("Result outside acceptance limits"),
+			)
+
+	def issue_certificate(self):
+		"""Authorising a worksheet issues its certificate. Amending an
+		authorised one issues the next revision rather than replacing it."""
+		revision = 0
+		number = None
+
+		if self.amended_from:
+			previous = frappe.db.get_value(
+				"Test Worksheet", self.amended_from, ["certificate_no", "certificate_revision"], as_dict=True
+			)
+			if previous and previous.certificate_no:
+				number = previous.certificate_no
+				revision = (previous.certificate_revision or 0) + 1
+
+		if not number:
+			series = self.settings().certificate_naming_series or "CERT-.YYYY.-.####"
+			number = frappe.model.naming.make_autoname(series)
+
+		self.db_set("certificate_no", number)
+		self.db_set("certificate_revision", revision)
+		self.db_set("issued_on", now_datetime())
+		self.db_set("authorised_by", frappe.session.user)
+
+
+@frappe.whitelist()
+def get_entry_layout(worksheet):
+	"""Everything the entry panel needs to draw itself: the determinations down
+	the page, the specimens across it, and the results underneath."""
+	doc = frappe.get_doc("Test Worksheet", worksheet)
+	doc.check_permission("read")
+	method = doc.get_method()
+
+	return {
+		"method": {"name": method.test_name, "standard": method.standard, "shape": method.shape},
+		"specimen_count": doc.specimen_count or 1,
+		"inputs": [
+			{"code": r.input_code, "label": r.label, "unit": r.unit, "scope": r.scope, "reqd": r.reqd}
+			for r in method.inputs
+		],
+		"readings": [
+			{"specimen_index": r.specimen_index, "input_code": r.input_code, "value": r.value}
+			for r in doc.readings
+		],
+		"outputs": [
+			{"specimen_index": r.specimen_index, "output_code": r.output_code, "label": r.label,
+			 "unit": r.unit, "value": r.value, "verdict": r.verdict}
+			for r in doc.outputs
+		],
+	}

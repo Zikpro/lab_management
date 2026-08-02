@@ -1,0 +1,85 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-02 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "specimen_index",
+  "output_code",
+  "label",
+  "column_break_out",
+  "value",
+  "unit",
+  "verdict"
+ ],
+ "fields": [
+  {
+   "fieldname": "specimen_index",
+   "fieldtype": "Int",
+   "label": "No.",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1,
+   "description": "Zero means the value covers the whole test rather than one specimen."
+  },
+  {
+   "fieldname": "output_code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Result",
+   "in_list_view": 1,
+   "columns": 3,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_out",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Value",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1,
+   "precision": "9"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "verdict",
+   "fieldtype": "Data",
+   "label": "Remark",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Test Output",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": [],
+ "istable": 1
+}

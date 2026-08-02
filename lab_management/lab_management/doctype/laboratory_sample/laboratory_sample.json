@@ -1,0 +1,344 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-08-02 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "job",
+  "customer",
+  "project",
+  "column_break_smp",
+  "material_stream",
+  "date_sampled",
+  "sampled_by",
+  "status",
+  "description_section",
+  "sample_description",
+  "agg_section",
+  "stockpile",
+  "size_fraction",
+  "column_break_agg",
+  "source_quarry",
+  "soil_section",
+  "borehole_or_pit",
+  "column_break_soil",
+  "depth_from",
+  "depth_to",
+  "rock_section",
+  "rock_borehole",
+  "core_diameter",
+  "column_break_rock",
+  "core_depth_from",
+  "core_depth_to",
+  "conc_section",
+  "cube_mark",
+  "casting_date",
+  "structure_element",
+  "column_break_conc",
+  "concrete_grade",
+  "cube_size",
+  "slump",
+  "concrete_source"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "GEO-.#####",
+   "default": "GEO-.#####",
+   "reqd": 1,
+   "description": "Continues the laboratory's existing numbering."
+  },
+  {
+   "fieldname": "job",
+   "fieldtype": "Link",
+   "options": "Laboratory Job",
+   "label": "Job",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "label": "Client",
+   "fetch_from": "job.customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "label": "Project",
+   "fetch_from": "job.project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_smp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "material_stream",
+   "fieldtype": "Select",
+   "label": "Material",
+   "options": "Aggregate\nSoil\nRock\nConcrete\nOther",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1,
+   "description": "Decides which tests may be run and which identifying details are asked for."
+  },
+  {
+   "fieldname": "date_sampled",
+   "fieldtype": "Date",
+   "label": "Date Sampled"
+  },
+  {
+   "fieldname": "sampled_by",
+   "fieldtype": "Data",
+   "label": "Sampled By"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Received\nIn Testing\nTested\nDisposed\nRejected",
+   "default": "Received",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "description_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "sample_description",
+   "fieldtype": "Data",
+   "label": "Description",
+   "description": "As the laboratory records it, e.g. Brownish Sand."
+  },
+  {
+   "fieldname": "agg_section",
+   "fieldtype": "Section Break",
+   "label": "Aggregate",
+   "depends_on": "eval:doc.material_stream=='Aggregate'"
+  },
+  {
+   "fieldname": "stockpile",
+   "fieldtype": "Data",
+   "label": "Stockpile"
+  },
+  {
+   "fieldname": "size_fraction",
+   "fieldtype": "Data",
+   "label": "Size of Aggregate",
+   "description": "e.g. 14-10 mm"
+  },
+  {
+   "fieldname": "column_break_agg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "source_quarry",
+   "fieldtype": "Data",
+   "label": "Source / Quarry"
+  },
+  {
+   "fieldname": "soil_section",
+   "fieldtype": "Section Break",
+   "label": "Soil",
+   "depends_on": "eval:doc.material_stream=='Soil'"
+  },
+  {
+   "fieldname": "borehole_or_pit",
+   "fieldtype": "Data",
+   "label": "Borehole / Trial Pit",
+   "description": "e.g. BH1 or TP1"
+  },
+  {
+   "fieldname": "column_break_soil",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "depth_from",
+   "fieldtype": "Float",
+   "label": "Depth From (m)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "depth_to",
+   "fieldtype": "Float",
+   "label": "Depth To (m)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "rock_section",
+   "fieldtype": "Section Break",
+   "label": "Rock",
+   "depends_on": "eval:doc.material_stream=='Rock'"
+  },
+  {
+   "fieldname": "rock_borehole",
+   "fieldtype": "Data",
+   "label": "Borehole"
+  },
+  {
+   "fieldname": "core_diameter",
+   "fieldtype": "Float",
+   "label": "Core Diameter (mm)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "column_break_rock",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "core_depth_from",
+   "fieldtype": "Float",
+   "label": "Core Depth From (m)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "core_depth_to",
+   "fieldtype": "Float",
+   "label": "Core Depth To (m)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "conc_section",
+   "fieldtype": "Section Break",
+   "label": "Concrete",
+   "depends_on": "eval:doc.material_stream=='Concrete'"
+  },
+  {
+   "fieldname": "cube_mark",
+   "fieldtype": "Data",
+   "label": "Cube Mark"
+  },
+  {
+   "fieldname": "casting_date",
+   "fieldtype": "Date",
+   "label": "Date Cast"
+  },
+  {
+   "fieldname": "structure_element",
+   "fieldtype": "Data",
+   "label": "Part of Structure",
+   "description": "e.g. Footing, Column"
+  },
+  {
+   "fieldname": "column_break_conc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "concrete_grade",
+   "fieldtype": "Data",
+   "label": "Grade",
+   "description": "e.g. C25"
+  },
+  {
+   "fieldname": "cube_size",
+   "fieldtype": "Data",
+   "label": "Cube Size",
+   "default": "150x150x150"
+  },
+  {
+   "fieldname": "slump",
+   "fieldtype": "Data",
+   "label": "Slump (mm)"
+  },
+  {
+   "fieldname": "concrete_source",
+   "fieldtype": "Data",
+   "label": "Concrete Source"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Laboratory Sample",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Lab Technician",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "amend": 1,
+   "share": 1
+  },
+  {
+   "role": "Lab Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "amend": 1,
+   "share": 1,
+   "delete": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Lab Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "amend": 1,
+   "share": 1,
+   "delete": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Authorised Signatory",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "amend": 1,
+   "share": 1,
+   "delete": 1,
+   "cancel": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "title_field": "sample_description",
+ "track_changes": 1,
+ "allow_import": 1,
+ "description": "One identified sample. The identifying details differ by material, so only the relevant ones are shown."
+}

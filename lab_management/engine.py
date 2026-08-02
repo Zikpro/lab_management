@@ -274,11 +274,18 @@ def _round(value, places):
 		return value
 
 
-def evaluate_method(method, specimen_readings, test_readings=None, default_precision=2):
+def evaluate_method(method, specimen_readings, test_readings=None, default_precision=2,
+					skip_incomplete=False):
 	"""Run a Test Method over a worksheet's readings.
 
 	``specimen_readings``  {specimen_index: {input_code: value}}
 	``test_readings``      {input_code: value} for whole-test inputs
+	``skip_incomplete``    leave out any calculation whose readings are not all
+	                       present, instead of refusing. A technician fills a
+	                       worksheet over the course of a test and must be able
+	                       to save it half-done; completeness is demanded when
+	                       the result is authorised, not while it is being
+	                       written.
 	"""
 	test_readings = dict(test_readings or {})
 	indexes = sorted(specimen_readings or {})
@@ -305,7 +312,12 @@ def evaluate_method(method, specimen_readings, test_readings=None, default_preci
 				context.update(specimen_readings[i])
 				context.update(raw_specimen[i])
 				context.update(raw_test)
-				value = _evaluate(row.expression, context, f"{label} (specimen {i})")
+				try:
+					value = _evaluate(row.expression, context, f"{label} (specimen {i})")
+				except Exception:
+					if skip_incomplete:
+						continue
+					raise
 				raw_specimen[i][row.output_code] = value
 				per_specimen[i][row.output_code] = _round(value, places)
 		else:
@@ -319,7 +331,12 @@ def evaluate_method(method, specimen_readings, test_readings=None, default_preci
 				context.setdefault(
 					code, [specimen_readings[i].get(code) for i in indexes if specimen_readings[i].get(code) is not None]
 				)
-			value = _evaluate(row.expression, context, label)
+			try:
+				value = _evaluate(row.expression, context, label)
+			except Exception:
+				if skip_incomplete:
+					continue
+				raise
 			raw_test[row.output_code] = value
 			per_test[row.output_code] = _round(value, places)
 

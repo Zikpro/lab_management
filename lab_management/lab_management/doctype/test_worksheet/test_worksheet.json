@@ -1,0 +1,375 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-08-02 00:00:00.000000",
+ "description": "One test, run on one sample, against one approved method. Readings are entered by a technician, calculated by the method's own formulas, checked by someone else, and only then authorised.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "sample",
+  "test_method",
+  "column_break_hdr",
+  "material_stream",
+  "technician",
+  "date_tested",
+  "amended_from",
+  "context_section",
+  "job",
+  "customer",
+  "column_break_ctx",
+  "project",
+  "sample_description",
+  "method_section",
+  "method_name",
+  "method_standard",
+  "column_break_mtd",
+  "method_version",
+  "specimen_count",
+  "method_snapshot",
+  "equipment_section",
+  "equipment",
+  "readings_section",
+  "entry_panel",
+  "readings",
+  "results_section",
+  "outputs",
+  "overall_verdict",
+  "certificate_section",
+  "certificate_no",
+  "certificate_revision",
+  "column_break_cert",
+  "issued_on",
+  "authorised_by",
+  "remarks_section",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "default": "TW-.YYYY.-.####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "TW-.YYYY.-.####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sample",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sample",
+   "options": "Laboratory Sample",
+   "reqd": 1
+  },
+  {
+   "description": "Only methods for this sample's material are offered.",
+   "fieldname": "test_method",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Test Method",
+   "options": "Test Method",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_hdr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "sample.material_stream",
+   "fieldname": "material_stream",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Material",
+   "read_only": 1
+  },
+  {
+   "fieldname": "technician",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Technician",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "date_tested",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date Tested",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Test Worksheet",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "context_section",
+   "fieldtype": "Section Break",
+   "label": "Sample Details"
+  },
+  {
+   "fetch_from": "sample.job",
+   "fieldname": "job",
+   "fieldtype": "Link",
+   "label": "Job",
+   "options": "Laboratory Job",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "sample.customer",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_ctx",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "sample.project",
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project",
+   "options": "Project",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "sample.sample_description",
+   "fieldname": "sample_description",
+   "fieldtype": "Data",
+   "label": "Description",
+   "read_only": 1
+  },
+  {
+   "description": "Copied from the method when this worksheet was created. If the method is revised later, this record still shows what it was calculated under.",
+   "fieldname": "method_section",
+   "fieldtype": "Section Break",
+   "label": "Method as Applied"
+  },
+  {
+   "fieldname": "method_name",
+   "fieldtype": "Data",
+   "label": "Test",
+   "read_only": 1
+  },
+  {
+   "fieldname": "method_standard",
+   "fieldtype": "Data",
+   "label": "Standard",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_mtd",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "method_version",
+   "fieldtype": "Data",
+   "label": "Method Version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "specimen_count",
+   "fieldtype": "Int",
+   "label": "Specimens",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "method_snapshot",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Method Snapshot",
+   "read_only": 1
+  },
+  {
+   "fieldname": "equipment_section",
+   "fieldtype": "Section Break",
+   "label": "Apparatus"
+  },
+  {
+   "description": "Instruments used. A worksheet cannot be submitted naming apparatus whose calibration has lapsed.",
+   "fieldname": "equipment",
+   "fieldtype": "Table",
+   "options": "Test Equipment"
+  },
+  {
+   "fieldname": "readings_section",
+   "fieldtype": "Section Break",
+   "label": "Readings"
+  },
+  {
+   "fieldname": "entry_panel",
+   "fieldtype": "HTML",
+   "label": "Entry Panel"
+  },
+  {
+   "description": "The underlying store. The panel above is the way in.",
+   "fieldname": "readings",
+   "fieldtype": "Table",
+   "options": "Test Reading"
+  },
+  {
+   "fieldname": "results_section",
+   "fieldtype": "Section Break",
+   "label": "Results"
+  },
+  {
+   "fieldname": "outputs",
+   "fieldtype": "Table",
+   "options": "Test Output",
+   "read_only": 1
+  },
+  {
+   "fieldname": "overall_verdict",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Verdict",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.docstatus == 1",
+   "fieldname": "certificate_section",
+   "fieldtype": "Section Break",
+   "label": "Certificate"
+  },
+  {
+   "fieldname": "certificate_no",
+   "fieldtype": "Data",
+   "label": "Certificate No.",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "A correction to an authorised result issues the next revision. The earlier one is never overwritten.",
+   "fieldname": "certificate_revision",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_cert",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "issued_on",
+   "fieldtype": "Datetime",
+   "label": "Issued On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "authorised_by",
+   "fieldtype": "Link",
+   "label": "Authorised By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Test Worksheet",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Lab Technician",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Technical Reviewer",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Authorised Signatory",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Lab Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "method_name",
+ "track_changes": 1
+}
