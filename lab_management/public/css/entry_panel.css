@@ -1,0 +1,150 @@
+/* Readings panel on a Test Worksheet.
+   Uses Frappe's own theme variables so it follows light and dark with the
+   rest of the desk rather than fighting it. */
+
+.lm-panel {
+	margin: 4px 0 2px;
+}
+
+.lm-note {
+	font-size: var(--text-sm);
+	color: var(--text-muted);
+	margin-bottom: 10px;
+}
+
+.lm-scroll {
+	overflow-x: auto;
+}
+
+.lm-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.lm-table thead th {
+	font-size: var(--text-xs);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--text-light);
+	font-weight: 600;
+	text-align: center;
+	padding: 0 0 8px;
+	border-bottom: 1px solid var(--gray-300);
+}
+
+.lm-table thead th.lm-label,
+.lm-table td.lm-label {
+	text-align: left;
+	min-width: 220px;
+	width: 42%;
+}
+
+.lm-table thead th.lm-sym,
+.lm-table td.lm-sym {
+	text-align: center;
+	width: 52px;
+}
+
+.lm-table td {
+	padding: 7px 0;
+	border-bottom: 1px solid var(--border-color);
+	vertical-align: middle;
+}
+
+.lm-table tbody tr:last-child td {
+	border-bottom: none;
+}
+
+td.lm-label {
+	font-size: var(--text-md);
+	color: var(--text-color);
+	padding-right: 14px;
+}
+
+td.lm-label .lm-unit {
+	color: var(--text-light);
+	margin-left: 4px;
+}
+
+td.lm-sym {
+	font-size: var(--text-sm);
+	color: var(--text-muted);
+	font-weight: 600;
+}
+
+td.lm-cell {
+	text-align: center;
+	padding-left: 6px;
+	padding-right: 6px;
+}
+
+input.lm-input {
+	width: 100%;
+	max-width: 140px;
+	text-align: right;
+	border: 1px solid var(--gray-300);
+	border-radius: var(--border-radius);
+	background: var(--control-bg);
+	color: var(--text-color);
+	padding: 5px 9px;
+	font-size: var(--text-md);
+	font-variant-numeric: tabular-nums;
+}
+
+input.lm-input:focus {
+	outline: none;
+	border-color: var(--primary);
+	box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+.lm-static {
+	font-variant-numeric: tabular-nums;
+	color: var(--text-color);
+}
+
+/* computed rows sit on a tinted band so readings and results never blur */
+tr.lm-row-derived td,
+tr.lm-row-result td {
+	background: var(--subtle-accent);
+}
+
+tr.lm-row-derived td.lm-label,
+tr.lm-row-result td.lm-label {
+	font-weight: 600;
+	color: var(--heading-color);
+}
+
+tr.lm-row-result td {
+	border-top: 2px solid var(--gray-300);
+}
+
+td.lm-derived,
+td.lm-result {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: var(--heading-color);
+}
+
+.lm-big {
+	font-size: var(--text-lg);
+	font-weight: 700;
+}
+
+.lm-verdict {
+	display: inline-block;
+	font-size: var(--text-xs);
+	font-weight: 700;
+	padding: 2px 9px;
+	border-radius: 10px;
+	margin-left: 10px;
+}
+
+.lm-pass {
+	background: var(--alert-bg-success);
+	color: var(--alert-text-success);
+}
+
+.lm-fail {
+	background: var(--alert-bg-danger);
+	color: var(--alert-text-danger);
+}

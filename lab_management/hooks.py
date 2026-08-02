@@ -34,3 +34,9 @@ add_to_apps_screen = [
 
 after_install = "lab_management.setup.roles.after_install"
 after_migrate = "lab_management.setup.roles.after_migrate"
+
+# Desk assets
+# -----------
+
+app_include_js = "/assets/lab_management/js/entry_panel.js"
+app_include_css = "/assets/lab_management/css/entry_panel.css"

@@ -11,6 +11,7 @@
   "label",
   "column_break_rd",
   "value",
+  "has_value",
   "unit"
  ],
  "fields": [
@@ -51,6 +52,14 @@
    "in_list_view": 1,
    "columns": 2,
    "precision": "9"
+  },
+  {
+   "fieldname": "has_value",
+   "fieldtype": "Check",
+   "label": "Reading Taken",
+   "default": "0",
+   "hidden": 1,
+   "description": "A Float column cannot hold null, so a reading that was never taken is stored as zero and is indistinguishable from a measured zero. This records that the technician actually entered a number."
   },
   {
    "fieldname": "unit",

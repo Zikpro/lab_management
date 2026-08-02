@@ -23,11 +23,13 @@ LAB_ROLES = (
 def after_install():
 	setup_roles()
 	sync_workspace()
+	backfill_reading_taken()
 
 
 def after_migrate():
 	setup_roles()
 	sync_workspace()
+	backfill_reading_taken()
 
 
 def sync_workspace():
@@ -67,3 +69,27 @@ def setup_roles():
 				"dashboard": 1,
 			}
 		).insert(ignore_permissions=True)
+
+
+def backfill_reading_taken():
+	"""Mark pre-existing readings as taken where the number proves it.
+
+	The has_value flag was added after the first worksheets were written, so
+	rows recorded before it exist with the flag at 0 and a real measurement in
+	value. Left alone they would read as never taken and would block those
+	worksheets from ever being submitted. A non-zero value is proof enough of
+	entry; a stored zero is genuinely ambiguous and is left flagged as not
+	taken, so it fails closed and asks the technician rather than certifying a
+	number nobody measured.
+
+	Runs on every migrate rather than once, so a site restored from a backup
+	taken before the flag existed is repaired too.
+	"""
+	if not frappe.db.has_column("Test Reading", "has_value"):
+		return
+
+	frappe.db.sql("""
+		UPDATE `tabTest Reading`
+		SET has_value = 1
+		WHERE has_value = 0 AND value != 0
+	""")

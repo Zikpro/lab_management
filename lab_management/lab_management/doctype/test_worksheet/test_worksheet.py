@@ -112,17 +112,42 @@ class TestWorksheet(Document):
 					"label": label,
 					"unit": unit,
 					"value": current.value if current else None,
+					"has_value": self.reading_taken(current),
 				}
 			)
 
 		self.set("readings", rebuilt)
+
+	@staticmethod
+	def reading_taken(row):
+		"""Whether a technician actually recorded this determination.
+
+		The value column is a Float, and a Float column cannot be null -- an
+		untaken reading is stored as 0.000000000, exactly like a measured zero.
+		So the fact of entry is carried separately. Any non-zero number is
+		treated as entered even when the flag is missing, which covers rows
+		written through the API or by an older version of this app; the only
+		case that needs the flag is a genuine measured zero, and a reading the
+		flag does not vouch for is treated as not taken, which blocks a
+		certificate rather than issuing one on numbers nobody measured.
+		"""
+		if not row:
+			return 0
+		# A value cleared in this session is not a reading, whatever the flag
+		# says. The two can disagree after a document is copied or amended, and
+		# the number is the thing being asserted, so it decides.
+		if row.get("value") is None:
+			return 0
+		if row.get("has_value"):
+			return 1
+		return 1 if row.get("value") else 0
 
 	# ------------------------------------------------------------- calculation
 
 	def collect_readings(self):
 		specimen, test = {}, {}
 		for row in self.readings:
-			if row.value is None:
+			if not self.reading_taken(row):
 				continue
 			if row.specimen_index:
 				specimen.setdefault(row.specimen_index, {})[row.input_code] = row.value
@@ -210,7 +235,7 @@ class TestWorksheet(Document):
 		missing = [
 			f"{r.label or r.input_code}" + (f" (specimen {r.specimen_index})" if r.specimen_index else "")
 			for r in self.readings
-			if r.input_code in required and r.value is None
+			if r.input_code in required and not self.reading_taken(r)
 		]
 		if missing:
 			frappe.throw(

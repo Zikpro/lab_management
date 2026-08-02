@@ -100,9 +100,11 @@ class TestWorksheetFlow(FrappeTestCase):
 		return frappe.get_doc(values)
 
 	def fill(self, doc, values):
-		"""values: {specimen_index: {code: value}}"""
+		"""values: {specimen_index: {code: value}} -- writes as the entry panel does"""
 		for row in doc.readings:
-			row.value = values.get(row.specimen_index, {}).get(row.input_code)
+			value = values.get(row.specimen_index, {}).get(row.input_code)
+			row.value = value
+			row.has_value = 0 if value is None else 1
 
 	def test_readings_are_laid_out_from_the_method(self):
 		doc = self.make_worksheet().insert()
@@ -210,3 +212,71 @@ class TestWorksheetFlow(FrappeTestCase):
 
 		self.assertEqual(amended.certificate_no, original_number)
 		self.assertEqual(amended.certificate_revision, 1)
+
+	# ------------------------------------------------- a reading nobody took
+	#
+	# The value column is a Float, and a Float column cannot hold null, so a
+	# determination that was never performed is stored as 0.000000000 -- the
+	# same bytes as a measured zero. Before has_value existed, a worksheet
+	# saved blank and reopened the next day passed the completeness check and
+	# issued a numbered certificate on readings nobody had taken.
+
+	def test_a_worksheet_saved_blank_cannot_be_submitted_after_reloading(self):
+		doc = self.make_worksheet()
+		doc.insert()
+		doc.save()
+		name = doc.name
+		frappe.db.commit()
+
+		# the technician comes back to it later: values now read 0.0, not None
+		reopened = frappe.get_doc("Test Worksheet", name)
+		self.assertTrue(all(r.value == 0.0 for r in reopened.readings))
+
+		with self.assertRaises(frappe.ValidationError):
+			reopened.submit()
+
+		# submit() sets docstatus in memory before it validates, so the refusal
+		# has to be read from the database rather than from the object
+		self.assertEqual(frappe.db.get_value("Test Worksheet", name, "docstatus"), 0)
+		self.assertFalse(frappe.db.get_value("Test Worksheet", name, "certificate_no"))
+
+	def test_an_untaken_reading_is_left_out_of_the_calculation(self):
+		doc = self.make_worksheet()
+		doc.insert()
+		self.fill(doc, {1: {"m1": 2307.5, "m2": 689.5}, 2: {}})
+		doc.save()
+		doc.reload()
+
+		# specimen 2 was never read, so it contributes no result and does not
+		# drag the average down with a phantom zero
+		per_specimen = {o.specimen_index for o in doc.outputs if o.specimen_index}
+		self.assertEqual(per_specimen, {1})
+
+	def test_a_genuine_zero_is_a_reading_and_not_a_blank(self):
+		doc = self.make_worksheet()
+		doc.insert()
+		self.fill(doc, {1: {"m1": 2307.5, "m2": 0.0}, 2: {"m1": 2322.4, "m2": 673.9}})
+		doc.save()
+		doc.reload()
+
+		row = next(r for r in doc.readings if r.specimen_index == 1 and r.input_code == "m2")
+		self.assertTrue(row.has_value)
+		# and it computes rather than being skipped
+		acv = next(
+			o.value for o in doc.outputs if o.specimen_index == 1 and o.output_code == "acv"
+		)
+		self.assertEqual(acv, 0.0)
+
+	def test_readings_written_without_the_flag_are_still_honoured(self):
+		"""Rows from the API, or from a site older than the flag."""
+		doc = self.make_worksheet()
+		doc.insert()
+		for row in doc.readings:
+			row.value = {"m1": 2307.5, "m2": 689.5}.get(row.input_code)
+			row.has_value = 0
+		doc.save()
+		doc.reload()
+
+		self.assertTrue(all(r.has_value for r in doc.readings))
+		doc.submit()
+		self.assertTrue(doc.certificate_no)
