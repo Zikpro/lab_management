@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-02 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "input_code",
+  "label",
+  "unit",
+  "column_break_inp",
+  "scope",
+  "reqd",
+  "min_value",
+  "max_value"
+ ],
+ "fields": [
+  {
+   "columns": 1,
+   "description": "Referenced by formulas. Use the symbol from the standard, e.g. m1.",
+   "fieldname": "input_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "reqd": 1
+  },
+  {
+   "columns": 3,
+   "description": "Shown to the technician, worded as it appears on the standard's worksheet.",
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Label",
+   "reqd": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Unit"
+  },
+  {
+   "fieldname": "column_break_inp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Per Specimen",
+   "description": "Per Specimen values are entered once per specimen column. Per Test values are entered once for the whole worksheet, such as water temperature.",
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Scope",
+   "options": "Per Specimen\nPer Test",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "reqd",
+   "fieldtype": "Check",
+   "label": "Required"
+  },
+  {
+   "description": "Rejects an impossible reading before it reaches a calculation.",
+   "fieldname": "min_value",
+   "fieldtype": "Float",
+   "label": "Minimum"
+  },
+  {
+   "fieldname": "max_value",
+   "fieldtype": "Float",
+   "label": "Maximum"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Test Method Input",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

@@ -1,0 +1,251 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-08-02 00:00:00.000000",
+ "description": "A laboratory test expressed as data: its inputs, formulas, units, rounding and acceptance limits. Approving a method locks it; a change is a new version, so a certificate issued last year still shows the method it was calculated under.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "test_name",
+  "standard",
+  "column_break_hdr",
+  "material_stream",
+  "shape",
+  "is_active",
+  "amended_from",
+  "config_section",
+  "specimen_count",
+  "rounding_precision",
+  "column_break_cfg",
+  "result_item",
+  "scope_notes",
+  "inputs_section",
+  "inputs",
+  "formulas_section",
+  "formulas",
+  "acceptance_section",
+  "acceptance",
+  "approval_section",
+  "approved_by",
+  "column_break_app",
+  "approved_on"
+ ],
+ "fields": [
+  {
+   "default": "TM-.####",
+   "description": "The record name must not encode the test name: that would block amending an approved method into a new version.",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "TM-.####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "test_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Test Name",
+   "reqd": 1
+  },
+  {
+   "description": "The published standard this method follows, e.g. BS 812-110 : 1990.",
+   "fieldname": "standard",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Standard",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_hdr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Determines which samples may be given this test.",
+   "fieldname": "material_stream",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Material Stream",
+   "options": "Aggregate\nSoil\nRock\nConcrete\nOther",
+   "reqd": 1
+  },
+  {
+   "default": "Scalar",
+   "description": "Decides how readings are laid out for the technician and which helper functions the formulas may use.",
+   "fieldname": "shape",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Calculation Shape",
+   "options": "Scalar\nHydrostatic\nFraction Weighted\nSieve Series\nCurve Fit\nMulti Specimen\nMulti Stage",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Test Method",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "config_section",
+   "fieldtype": "Section Break",
+   "label": "Defaults"
+  },
+  {
+   "description": "How many specimens this test normally runs. Left blank, Laboratory Settings decides.",
+   "fieldname": "specimen_count",
+   "fieldtype": "Int",
+   "label": "Specimen Count",
+   "non_negative": 1
+  },
+  {
+   "description": "Decimal places for reported results. Left blank, Laboratory Settings decides.",
+   "fieldname": "rounding_precision",
+   "fieldtype": "Int",
+   "label": "Rounding Precision",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_cfg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Used to price the test when it is billed to a customer, or to value it when charged to a project.",
+   "fieldname": "result_item",
+   "fieldtype": "Link",
+   "label": "Billing Item",
+   "options": "Item"
+  },
+  {
+   "fieldname": "scope_notes",
+   "fieldtype": "Small Text",
+   "label": "Scope and Notes"
+  },
+  {
+   "description": "What the technician measures. Codes are referenced by the formulas below.",
+   "fieldname": "inputs_section",
+   "fieldtype": "Section Break",
+   "label": "Inputs"
+  },
+  {
+   "fieldname": "inputs",
+   "fieldtype": "Table",
+   "options": "Test Method Input",
+   "reqd": 1
+  },
+  {
+   "description": "Evaluated in order. A formula may reference any input code and any earlier output code.",
+   "fieldname": "formulas_section",
+   "fieldtype": "Section Break",
+   "label": "Calculations"
+  },
+  {
+   "fieldname": "formulas",
+   "fieldtype": "Table",
+   "options": "Test Method Formula",
+   "reqd": 1
+  },
+  {
+   "description": "Optional. Where a limit applies, the result carries a compliance remark onto the certificate.",
+   "fieldname": "acceptance_section",
+   "fieldtype": "Section Break",
+   "label": "Acceptance Limits"
+  },
+  {
+   "fieldname": "acceptance",
+   "fieldtype": "Table",
+   "options": "Test Method Acceptance"
+  },
+  {
+   "depends_on": "eval:doc.docstatus == 1",
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_app",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Test Method",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Lab Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Lab Technician"
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "test_name",
+ "track_changes": 1
+}

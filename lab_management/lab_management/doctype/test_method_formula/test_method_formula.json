@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-02 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "output_code",
+  "label",
+  "expression",
+  "column_break_frm",
+  "scope",
+  "unit",
+  "precision_places",
+  "is_reported"
+ ],
+ "fields": [
+  {
+   "columns": 1,
+   "description": "Later formulas may reference this code.",
+   "fieldname": "output_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Label",
+   "reqd": 1
+  },
+  {
+   "columns": 4,
+   "description": "Written in terms of input and earlier output codes, e.g. m2 / m1 * 100. Helper functions available: avg, weighted_sum, cumulative, pct_passing, linreg_slope, linreg_intercept, peak_of_parabola, interp_at, sqrt, ln.",
+   "fieldname": "expression",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Expression",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_frm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Per Specimen",
+   "description": "Per Specimen evaluates once per specimen. Per Test evaluates once across them, which is how averages are produced.",
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Scope",
+   "options": "Per Specimen\nPer Test",
+   "reqd": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit"
+  },
+  {
+   "description": "Decimal places. Falls back to Laboratory Settings when left blank.",
+   "fieldname": "precision_places",
+   "fieldtype": "Int",
+   "label": "Precision",
+   "non_negative": 1
+  },
+  {
+   "default": "1",
+   "description": "Reported values appear on the certificate. Intermediate steps can be kept off it.",
+   "fieldname": "is_reported",
+   "fieldtype": "Check",
+   "label": "Show on Certificate"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Test Method Formula",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

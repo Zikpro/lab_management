@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-02 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "output_code",
+  "operator",
+  "min_value",
+  "max_value",
+  "column_break_acc",
+  "spec_reference",
+  "remark_on_pass",
+  "remark_on_fail"
+ ],
+ "fields": [
+  {
+   "columns": 2,
+   "description": "Which computed output this limit applies to.",
+   "fieldname": "output_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Output Code",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "operator",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Condition",
+   "options": "<=\n>=\nbetween",
+   "reqd": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "min_value",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Min"
+  },
+  {
+   "columns": 1,
+   "fieldname": "max_value",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Max"
+  },
+  {
+   "fieldname": "column_break_acc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "columns": 2,
+   "description": "The specification or contract clause this limit comes from. Printed on the certificate.",
+   "fieldname": "spec_reference",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Specification"
+  },
+  {
+   "default": "Comply",
+   "fieldname": "remark_on_pass",
+   "fieldtype": "Data",
+   "label": "Remark when within limits"
+  },
+  {
+   "default": "Does not comply",
+   "fieldname": "remark_on_fail",
+   "fieldtype": "Data",
+   "label": "Remark when outside limits"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Test Method Acceptance",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

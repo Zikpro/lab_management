@@ -1,0 +1,163 @@
+{
+ "actions": [],
+ "creation": "2026-08-02 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "numbering_section",
+  "sample_naming_series",
+  "certificate_naming_series",
+  "column_break_num",
+  "default_specimen_count",
+  "default_rounding_precision",
+  "control_section",
+  "calibration_expiry_action",
+  "failed_acceptance_action",
+  "column_break_ctl",
+  "standard_turnaround_days",
+  "sample_retention_days",
+  "certificate_section",
+  "default_signatory",
+  "column_break_cert",
+  "certificate_letterhead"
+ ],
+ "fields": [
+  {
+   "fieldname": "numbering_section",
+   "fieldtype": "Section Break",
+   "label": "Numbering and Defaults"
+  },
+  {
+   "default": "GEO-.#####",
+   "description": "Continues the laboratory's existing series. Their last issued number was GEO-652.",
+   "fieldname": "sample_naming_series",
+   "fieldtype": "Data",
+   "label": "Sample Naming Series",
+   "reqd": 1
+  },
+  {
+   "default": "CERT-.YYYY.-.####",
+   "fieldname": "certificate_naming_series",
+   "fieldtype": "Data",
+   "label": "Certificate Naming Series",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_num",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "2",
+   "description": "Used when a test method does not state its own.",
+   "fieldname": "default_specimen_count",
+   "fieldtype": "Int",
+   "label": "Default Specimen Count",
+   "non_negative": 1
+  },
+  {
+   "default": "2",
+   "description": "Decimal places for computed results, unless the test method overrides it.",
+   "fieldname": "default_rounding_precision",
+   "fieldtype": "Int",
+   "label": "Default Rounding Precision",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "control_section",
+   "fieldtype": "Section Break",
+   "label": "Controls"
+  },
+  {
+   "default": "Block",
+   "description": "What happens when a worksheet names apparatus whose calibration has expired or does not cover the measured range.",
+   "fieldname": "calibration_expiry_action",
+   "fieldtype": "Select",
+   "label": "Expired Calibration",
+   "options": "Block\nWarn",
+   "reqd": 1
+  },
+  {
+   "default": "Warn",
+   "description": "What happens when a result falls outside the acceptance limits of its test method.",
+   "fieldname": "failed_acceptance_action",
+   "fieldtype": "Select",
+   "label": "Result Outside Acceptance Limits",
+   "options": "Warn\nBlock Certificate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_ctl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "5",
+   "description": "Working days from sample receipt to certificate, used to flag overdue tests.",
+   "fieldname": "standard_turnaround_days",
+   "fieldtype": "Int",
+   "label": "Standard Turnaround (Days)",
+   "non_negative": 1
+  },
+  {
+   "default": "90",
+   "description": "How long tested samples are kept before disposal.",
+   "fieldname": "sample_retention_days",
+   "fieldtype": "Int",
+   "label": "Sample Retention (Days)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "certificate_section",
+   "fieldtype": "Section Break",
+   "label": "Certificate"
+  },
+  {
+   "description": "Proposed by default on a certificate. The signatory still has to authorise it personally.",
+   "fieldname": "default_signatory",
+   "fieldtype": "Link",
+   "label": "Default Authorised Signatory",
+   "options": "User"
+  },
+  {
+   "fieldname": "column_break_cert",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "certificate_letterhead",
+   "fieldtype": "Link",
+   "label": "Certificate Letter Head",
+   "options": "Letter Head"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-08-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Laboratory Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Lab Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

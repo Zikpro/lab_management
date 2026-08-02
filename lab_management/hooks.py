@@ -28,3 +28,9 @@ add_to_apps_screen = [
 		"logo": "/assets/frappe/images/frappe-framework-logo.svg",
 	}
 ]
+
+# Installation
+# ------------
+
+after_install = "lab_management.setup.roles.after_install"
+after_migrate = "lab_management.setup.roles.after_migrate"
