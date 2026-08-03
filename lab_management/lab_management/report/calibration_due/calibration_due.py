@@ -49,13 +49,21 @@ def data(filters):
 		{"project": "w.project"},
 		date_column="a.custom_calibration_due",
 	)
-	values["horizon"] = int(filters.get("within_days") or DEFAULT_HORIZON_DAYS)
+	# Zero is a question people genuinely ask -- "what is out of calibration
+	# right now", as opposed to "what is coming up". Treating it as unset,
+	# which `or` does, answered that question with the full sixty-day list:
+	# instruments still in calibration, shown to someone asking which ones
+	# they must stop using. Only a blank filter means "use the default".
+	within_days = filters.get("within_days")
+	values["horizon"] = (
+		DEFAULT_HORIZON_DAYS if within_days in (None, "") else int(within_days)
+	)
 
 	rows = frappe.db.sql(
 		f"""
 		select
 			a.name as asset, a.asset_name, a.custom_calibration_due as calibration_due,
-			datediff(a.custom_calibration_due, curdate()) as days_remaining,
+			datediff(a.custom_calibration_due, %(today)s) as days_remaining,
 			max(w.date_tested) as last_used,
 			count(distinct w.name) as usage_count,
 			group_concat(distinct w.project order by w.project separator ', ') as projects
@@ -64,7 +72,7 @@ def data(filters):
 		inner join `tabTest Worksheet` w on w.name = e.parent
 		where a.docstatus < 2
 			and a.custom_calibration_due is not null
-			and datediff(a.custom_calibration_due, curdate()) <= %(horizon)s
+			and datediff(a.custom_calibration_due, %(today)s) <= %(horizon)s
 			{where}
 		group by a.name, a.asset_name, a.custom_calibration_due
 		order by a.custom_calibration_due

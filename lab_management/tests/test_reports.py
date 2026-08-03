@@ -172,6 +172,47 @@ class TestOperationalReports(FrappeTestCase):
 		self.assertEqual(len(found), 1, "expired apparatus in use must be listed")
 		self.assertEqual(found[0]["status"], "Expired")
 
+	def test_asking_what_is_out_of_calibration_now_does_not_answer_with_the_whole_horizon(self):
+		"""within_days=0 means "already lapsed", not "no filter given".
+
+		The default was applied with `or`, so a deliberate zero -- the question
+		"which instruments must we stop using today" -- was indistinguishable
+		from a blank box and answered with the full sixty-day list. That put
+		instruments still comfortably in calibration in front of someone
+		deciding what to take off the bench.
+		"""
+		item = frappe.db.get_value("Item", {"is_fixed_asset": 1}, ["name", "asset_category"], as_dict=True)
+		if not item:
+			self.skipTest("no fixed-asset Item to build a test Asset from")
+
+		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		asset = frappe.get_doc({
+			"doctype": "Asset", "asset_name": "Report Test Balance",
+			"item_code": item.name, "asset_category": item.asset_category, "company": company,
+			"available_for_use_date": nowdate(), "purchase_date": nowdate(),
+			"gross_purchase_amount": 500, "net_purchase_amount": 500,
+		}).insert(ignore_permissions=True, ignore_mandatory=True)
+		frappe.db.set_value("Asset", asset.name, "custom_calibration_due", add_days(nowdate(), 30))
+
+		job = self.make_job()
+		sample = self.make_sample(job)
+		doc = frappe.get_doc({
+			"doctype": "Test Worksheet", "sample": sample.name, "test_method": self.method,
+			"technician": self.technician, "date_tested": nowdate(),
+		})
+		doc.append("equipment", {"asset": asset.name})
+		doc.insert()
+
+		# due in thirty days: inside the default horizon, outside "right now"
+		within_default = [r.get("asset") for r in rows_of("Calibration Due")]
+		self.assertIn(asset.name, within_default)
+
+		right_now = [r.get("asset") for r in rows_of("Calibration Due", {"within_days": 0})]
+		self.assertNotIn(
+			asset.name, right_now,
+			"an instrument still in calibration must not be listed as out of it",
+		)
+
 	def test_an_asset_the_laboratory_never_used_is_not_its_problem(self):
 		item = frappe.db.get_value("Item", {"is_fixed_asset": 1}, ["name", "asset_category"], as_dict=True)
 		if not item:

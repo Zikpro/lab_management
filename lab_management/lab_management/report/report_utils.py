@@ -8,7 +8,17 @@ the identical conditions-and-values block with only the column names changing.
 Six copies is six chances to miss one when a filter is added that every report
 should honour -- and a report that ignores a filter it displays is worse than
 one that does not offer it, because the reader believes the list is scoped.
+It also supplies ``today``, which every report needs and none should take from
+the database. MariaDB's ``curdate()`` is the date where the database server
+thinks it is, not where the laboratory is. On a hosted site those are routinely
+different: this app's own bench answers 2026-08-03 while its database answers
+2026-08-04 for four hours every night, and Mogadishu sits three hours ahead of
+UTC, so a laboratory working an evening shift would have had every "days
+overdue" and "days until calibration lapses" reading a day out. Binding the
+site's own date makes the arithmetic agree with the calendar on the wall.
 """
+
+from frappe.utils import nowdate
 
 
 def where_clause(filters, columns, date_column=None):
@@ -21,7 +31,9 @@ def where_clause(filters, columns, date_column=None):
 	``and`` and is safe to interpolate: only column names this caller supplied
 	reach the SQL, and every filter value is bound as a parameter.
 	"""
-	conditions, values = [], {}
+	# Available to every report as %(today)s. See the module docstring for why
+	# this must not be curdate().
+	conditions, values = [], {"today": nowdate()}
 
 	for name, column in (columns or {}).items():
 		value = (filters or {}).get(name)

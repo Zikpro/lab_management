@@ -45,7 +45,7 @@ def data(filters):
 		select
 			w.name as worksheet, w.method_name, w.sample, w.customer, w.project,
 			w.technician, w.date_tested, w.overall_verdict,
-			datediff(curdate(), w.date_tested) as waiting_days
+			datediff(%(today)s, w.date_tested) as waiting_days
 		from `tabTest Worksheet` w
 		where w.docstatus = 0
 			-- results exist, so the bench work is done

@@ -53,7 +53,7 @@ def data(filters):
 			j.name as job, j.customer, j.project, j.date_received, j.status,
 			coalesce(j.required_by, date_add(j.date_received, interval %(turnaround)s day)) as due_date,
 			datediff(
-				curdate(),
+				%(today)s,
 				coalesce(j.required_by, date_add(j.date_received, interval %(turnaround)s day))
 			) as days_overdue,
 			(select count(*) from `tabLaboratory Sample` s where s.job = j.name) as samples,
@@ -62,7 +62,7 @@ def data(filters):
 		from `tabLaboratory Job` j
 		where j.status not in ('Completed', 'Cancelled')
 			and j.date_received is not null
-			and coalesce(j.required_by, date_add(j.date_received, interval %(turnaround)s day)) < curdate()
+			and coalesce(j.required_by, date_add(j.date_received, interval %(turnaround)s day)) < %(today)s
 			{where}
 		order by days_overdue desc, j.name
 		""",

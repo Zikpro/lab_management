@@ -46,7 +46,7 @@ def data(filters):
 			s.name as sample, s.job, j.customer, s.material_stream,
 			s.sample_description, s.date_sampled, s.status,
 			coalesce(s.project, j.project) as project,
-			datediff(curdate(), coalesce(j.date_received, s.date_sampled)) as waiting_days
+			datediff(%(today)s, coalesce(j.date_received, s.date_sampled)) as waiting_days
 		from `tabLaboratory Sample` s
 		inner join `tabLaboratory Job` j on j.name = s.job
 		where s.status in ('Received', 'In Testing')
