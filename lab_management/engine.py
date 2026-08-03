@@ -371,6 +371,29 @@ def evaluate_method(method, specimen_readings, test_readings=None, default_preci
 	}
 
 
+def validate_limit_row(row, label=None):
+	"""Check one acceptance limit's grammar.
+
+	Test Method Acceptance and Specification Limit are the same grammar
+	expressed twice, and the engine treats them identically -- so the rules
+	about which bound an operator needs belong here, beside the code that
+	applies them, rather than being written differently on each parent. They
+	had already drifted: a limit the laboratory could not save on a
+	Specification saved without complaint on a Test Method.
+	"""
+	where = _("Row {0}").format(row.idx) if getattr(row, "idx", None) else (label or _("Limit"))
+
+	if row.operator == "<=" and row.max_value is None:
+		frappe.throw(_("{0}: a maximum is needed for a <= limit.").format(where))
+	if row.operator == ">=" and row.min_value is None:
+		frappe.throw(_("{0}: a minimum is needed for a >= limit.").format(where))
+	if row.operator == "between":
+		if row.min_value is None or row.max_value is None:
+			frappe.throw(_("{0}: a range needs both a minimum and a maximum.").format(where))
+		if row.min_value > row.max_value:
+			frappe.throw(_("{0}: the minimum is above the maximum.").format(where))
+
+
 def evaluate_acceptance(method, per_specimen, per_test, rules=None):
 	"""Compare reported results against the limits that govern them."""
 	verdicts = []

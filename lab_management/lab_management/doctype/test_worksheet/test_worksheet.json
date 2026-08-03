@@ -22,7 +22,6 @@
   "column_break_ctx",
   "project",
   "specification",
-  "specification_status",
   "sample_description",
   "method_section",
   "method_name",
@@ -156,14 +155,6 @@
    "label": "Specification",
    "fetch_from": "job.specification",
    "read_only": 1
-  },
-  {
-   "fieldname": "specification_status",
-   "fieldtype": "Data",
-   "label": "Specification Status",
-   "fetch_from": "specification.status",
-   "read_only": 1,
-   "depends_on": "eval:doc.specification"
   },
   {
    "fetch_from": "sample.sample_description",

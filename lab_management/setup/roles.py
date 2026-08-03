@@ -22,35 +22,51 @@ LAB_ROLES = (
 )
 
 
+#: Every step that reconciles a site to what this app currently ships.
+#: One list, iterated by both hooks -- two hand-maintained copies had already
+#: diverged, and the fresh-install path was missing the billing custom fields
+#: that billing.py writes to on every invoice.
+SETUP_STEPS = (
+	"setup_roles",
+	"sync_workspace",
+	"backfill_reading_taken",
+	"seed_methods_if_never_seeded",
+	"ensure_asset_calibration_field",
+	"ensure_settings_defaults",
+	"seed_provisional_specification",
+	"ensure_billing_link_fields",
+)
+
+
+def run_setup():
+	for step in SETUP_STEPS:
+		globals()[step]()
+
+
 def after_install():
-	setup_roles()
-	sync_workspace()
-	backfill_reading_taken()
-	seed_methods_if_never_seeded()
-	ensure_asset_calibration_field()
-	ensure_settings_defaults()
-	seed_provisional_specification()
+	run_setup()
 
 
 def after_migrate():
-	setup_roles()
-	sync_workspace()
-	backfill_reading_taken()
-	seed_methods_if_never_seeded()
-	ensure_asset_calibration_field()
-	ensure_settings_defaults()
-	seed_provisional_specification()
-	ensure_billing_link_fields()
+	run_setup()
+
+
+def seed_provisional_specification():
+	"""Starting limits, seeded once as ordinary editable data."""
+	from lab_management.setup.specifications import seed_provisional_specification as seed
+
+	if frappe.db.exists("DocType", "Specification"):
+		seed()
 
 
 def ensure_billing_link_fields():
 	"""Trace an invoice line back to the test it billed.
 
-	Without these an invoice is just amounts: nobody can answer "which
-	certificate is this line?" when a client queries it, and the app has no
-	way to tell an already-billed test from a new one. Created here rather
-	than exported as fixtures so a site that installed earlier picks them up
-	on migrate, same as the calibration field.
+	Without these an invoice is amounts and nothing else: nobody can answer
+	"which certificate is this line?" when a client queries it, and the app
+	cannot tell an already-billed test from a new one. Created here rather
+	than exported as fixtures so a site installed earlier picks them up on
+	migrate, same as the calibration field.
 	"""
 	wanted = [
 		{
@@ -67,22 +83,13 @@ def ensure_billing_link_fields():
 
 	created = False
 	for spec in wanted:
-		name = f"{spec['dt']}-{spec['fieldname']}"
-		if frappe.db.exists("Custom Field", name):
+		if frappe.db.exists("Custom Field", f"{spec['dt']}-{spec['fieldname']}"):
 			continue
 		frappe.get_doc({"doctype": "Custom Field", **spec}).insert(ignore_permissions=True)
 		created = True
 
 	if created:
 		frappe.clear_cache()
-
-
-def seed_provisional_specification():
-	"""Starting limits, seeded once as ordinary editable data."""
-	from lab_management.setup.specifications import seed_provisional_specification as seed
-
-	if frappe.db.exists("DocType", "Specification"):
-		seed()
 
 
 def ensure_settings_defaults():

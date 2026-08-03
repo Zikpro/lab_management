@@ -10,6 +10,8 @@ forgotten", not "what came in today".
 import frappe
 from frappe import _
 
+from lab_management.lab_management.report.report_utils import where_clause
+
 
 def execute(filters=None):
 	filters = filters or {}
@@ -31,24 +33,12 @@ def columns():
 
 
 def data(filters):
-	conditions, values = [], {}
-	if filters.get("customer"):
-		conditions.append("j.customer = %(customer)s")
-		values["customer"] = filters["customer"]
-	if filters.get("material_stream"):
-		conditions.append("s.material_stream = %(material_stream)s")
-		values["material_stream"] = filters["material_stream"]
-	if filters.get("project"):
-		conditions.append("coalesce(s.project, j.project) = %(project)s")
-		values["project"] = filters["project"]
-	if filters.get("from_date"):
-		conditions.append("coalesce(j.date_received, s.date_sampled) >= %(from_date)s")
-		values["from_date"] = filters["from_date"]
-	if filters.get("to_date"):
-		conditions.append("coalesce(j.date_received, s.date_sampled) <= %(to_date)s")
-		values["to_date"] = filters["to_date"]
-
-	where = (" and " + " and ".join(conditions)) if conditions else ""
+	where, values = where_clause(
+		filters,
+		{"customer": "j.customer", "material_stream": "s.material_stream",
+		 "project": "coalesce(s.project, j.project)"},
+		date_column="coalesce(j.date_received, s.date_sampled)",
+	)
 
 	return frappe.db.sql(
 		f"""

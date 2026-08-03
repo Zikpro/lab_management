@@ -12,6 +12,8 @@ outrank the laboratory's default.
 import frappe
 from frappe import _
 
+from lab_management.lab_management.report.report_utils import where_clause
+
 DEFAULT_TURNAROUND_DAYS = 5
 
 
@@ -38,20 +40,12 @@ def data(filters):
 	settings = frappe.get_single("Laboratory Settings")
 	values = {"turnaround": int(settings.standard_turnaround_days or DEFAULT_TURNAROUND_DAYS)}
 
-	conditions = []
-	if filters.get("customer"):
-		conditions.append("j.customer = %(customer)s")
-		values["customer"] = filters["customer"]
-	if filters.get("project"):
-		conditions.append("j.project = %(project)s")
-		values["project"] = filters["project"]
-	if filters.get("from_date"):
-		conditions.append("j.date_received >= %(from_date)s")
-		values["from_date"] = filters["from_date"]
-	if filters.get("to_date"):
-		conditions.append("j.date_received <= %(to_date)s")
-		values["to_date"] = filters["to_date"]
-	where = (" and " + " and ".join(conditions)) if conditions else ""
+	where, filter_values = where_clause(
+		filters,
+		{"customer": "j.customer", "project": "j.project"},
+		date_column="j.date_received",
+	)
+	values.update(filter_values)
 
 	return frappe.db.sql(
 		f"""

@@ -10,7 +10,7 @@ finds out with the sample already prepared. This warns beforehand.
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 #: Days of notice, when Laboratory Settings does not say.
 DEFAULT_ALERT_DAYS = 14
@@ -23,7 +23,42 @@ def check_calibration_expiry():
 	worksheet -- the company's whole fixed asset register is not the
 	laboratory's problem, and alerting on all of it would train people to
 	ignore the alert.
+
+	Wrapped so a failure is visible. A scheduled job that raises into the
+	worker log and nowhere else is indistinguishable from one finding nothing
+	to report, and this is the job that stands between an expired instrument
+	and a certificate issued under it. The run is stamped either way, so
+	"no alerts today" can be told apart from "this has not run since Tuesday".
 	"""
+	try:
+		found = _check_calibration_expiry()
+	except Exception:
+		frappe.log_error(
+			title="Lab Management: calibration check failed",
+			message=frappe.get_traceback(),
+		)
+		_stamp_run("Failed")
+		raise
+
+	_stamp_run("Ran")
+	return found
+
+
+def _stamp_run(outcome):
+	"""A heartbeat, so silence can be told from success.
+
+	Deliberately unguarded. Swallowing a failed stamp would leave the previous
+	run's timestamp in place, which reads as healthy -- the exact failure this
+	field exists to expose.
+	"""
+	frappe.db.set_single_value(
+		"Laboratory Settings",
+		"last_calibration_check",
+		f"{now_datetime()} — {outcome}",
+	)
+
+
+def _check_calibration_expiry():
 	if not frappe.db.has_column("Asset", "custom_calibration_due"):
 		return
 

@@ -20,6 +20,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from lab_management.engine import validate_limit_row
+
 
 class Specification(Document):
 	def validate(self):
@@ -28,19 +30,8 @@ class Specification(Document):
 
 	def validate_limits(self):
 		for row in self.limits:
-			if row.operator == "<=" and row.max_value is None:
-				frappe.throw(_("Row {0}: a maximum is needed for a <= limit.").format(row.idx))
-			if row.operator == ">=" and row.min_value is None:
-				frappe.throw(_("Row {0}: a minimum is needed for a >= limit.").format(row.idx))
-			if row.operator == "between" and (row.min_value is None or row.max_value is None):
-				frappe.throw(_("Row {0}: a range needs both a minimum and a maximum.").format(row.idx))
-			if (
-				row.operator == "between"
-				and row.min_value is not None
-				and row.max_value is not None
-				and row.min_value > row.max_value
-			):
-				frappe.throw(_("Row {0}: the minimum is above the maximum.").format(row.idx))
+			validate_limit_row(row)
+
 
 	def stamp_confirmation(self):
 		"""Record who accepted these limits, because that is the person

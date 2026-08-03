@@ -19,7 +19,12 @@ class TestWorksheet(Document):
 	is never whatever a browser happened to send.
 	"""
 
+	#: Verdicts from the most recent calculate(), reused by the submit gate so
+	#: it judges the same limits the certificate prints.
+	_verdicts = None
+
 	def validate(self):
+		self.validate_specimen_count()
 		self.snapshot_method()
 		self.validate_method_matches_sample()
 		self.prepare_readings()
@@ -40,15 +45,31 @@ class TestWorksheet(Document):
 
 	# ------------------------------------------------------------------ setup
 
+	def validate_specimen_count(self):
+		if self.specimen_count is not None and int(self.specimen_count) < 1:
+			frappe.throw(_("A test runs at least one specimen."))
+
 	def get_method(self):
 		"""The method as it applies to this worksheet.
 
 		Once submitted the snapshot governs, so revising a method never changes
 		a result that has already been authorised.
+
+		Held for the life of the document: validate() alone asks twice, and a
+		submit asks four times, each one otherwise re-parsing the whole
+		snapshot or re-reading five tables.
 		"""
+		key = (self.docstatus, self.test_method)
+		if getattr(self, "_method_cache", None) and self._method_cache[0] == key:
+			return self._method_cache[1]
+
 		if self.docstatus == 1 and self.method_snapshot:
-			return frappe.get_doc(json.loads(self.method_snapshot))
-		return frappe.get_doc("Test Method", self.test_method)
+			method = frappe.get_doc(json.loads(self.method_snapshot))
+		else:
+			method = frappe.get_cached_doc("Test Method", self.test_method)
+
+		self._method_cache = (key, method)
+		return method
 
 	def snapshot_method(self):
 		"""Copy the method onto this worksheet the first time it is saved."""
@@ -182,6 +203,7 @@ class TestWorksheet(Document):
 		if not specimen and not test:
 			self.set("outputs", [])
 			self.overall_verdict = None
+			self._verdicts = []
 			return
 
 		# A worksheet is filled in over the course of a test, so a draft must
@@ -218,6 +240,7 @@ class TestWorksheet(Document):
 						 "verdict": verdicts.get(code, {}).get("remark")})
 
 		self.set("outputs", rows)
+		self._verdicts = result["verdicts"]
 
 		if result["verdicts"]:
 			failed = [v for v in result["verdicts"] if not v["passed"]]
@@ -300,13 +323,18 @@ class TestWorksheet(Document):
 			)
 
 	def validate_acceptance(self):
+		"""Refuse a certificate for a result outside its limits.
+
+		Judged on the verdicts calculate() already produced on this same save,
+		so the gate and the certificate are looking at the same limits. Judging
+		afresh here re-ran every formula and, worse, did it without the job's
+		specification -- so a result the certificate would have marked
+		"Does not comply" could pass the gate that exists to stop it.
+		"""
 		if self.settings().failed_acceptance_action != "Block Certificate":
 			return
 
-		method = self.get_method()
-		specimen, test = self.collect_readings()
-		result = evaluate_method(method, specimen or {1: {}}, test)
-		failed = [v for v in result["verdicts"] if not v["passed"]]
+		failed = [v for v in (self._verdicts or []) if not v["passed"]]
 		if failed:
 			frappe.throw(
 				_("{0} is outside the limit of {1}. Laboratory Settings blocks a certificate in this case.").format(
@@ -353,10 +381,15 @@ class TestWorksheet(Document):
 		settings = self.settings()
 		if not settings.post_internal_charges:
 			return
-		if not (self.job and frappe.db.get_value("Laboratory Job", self.job, "is_internal")):
+		if not self.job:
+			return
+		job = frappe.db.get_value(
+			"Laboratory Job", self.job, ["is_internal", "project"], as_dict=True
+		)
+		if not (job and job.is_internal):
 			return
 
-		project = frappe.db.get_value("Laboratory Job", self.job, "project")
+		project = job.project
 		if not project:
 			frappe.throw(
 				_("This internal job has no Project, so its tests have nothing to be charged to."),
@@ -483,14 +516,13 @@ class TestWorksheet(Document):
 				seen[code]["cells"][row.specimen_index] = row.value
 			return ordered
 
-		# Only what the method marks as reported reaches the client; the
-		# intermediate steps stay on the worksheet.
-		reported = {r.output_code for r in self.get_method().formulas if r.is_reported}
-
+		# outputs already holds only what the method marks as reported --
+		# calculate() filters on the way in -- so there is nothing to re-filter
+		# here, and no reason to deserialise the method snapshot to do it.
 		return {
 			"specimens": specimens,
 			"determinations": collect(self.readings, "input_code"),
-			"results": [r for r in collect(self.outputs, "output_code") if r["code"] in reported],
+			"results": collect(self.outputs, "output_code"),
 		}
 
 

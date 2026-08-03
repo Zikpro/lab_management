@@ -30,7 +30,8 @@
   "internal_price_list",
   "internal_cost_center",
   "calibration_alert_days",
-  "seeded_methods"
+  "seeded_methods",
+  "last_calibration_check"
  ],
  "fields": [
   {
@@ -203,6 +204,13 @@
    "hidden": 1,
    "read_only": 1,
    "description": "Names this app has ever offered, so a method the laboratory retired is not put back, and a method added in a later release still arrives."
+  },
+  {
+   "fieldname": "last_calibration_check",
+   "fieldtype": "Data",
+   "label": "Last Calibration Check",
+   "read_only": 1,
+   "description": "When the daily calibration check last ran, and whether it succeeded. Silence here means the job is not running."
   }
  ],
  "index_web_pages_for_search": 1,

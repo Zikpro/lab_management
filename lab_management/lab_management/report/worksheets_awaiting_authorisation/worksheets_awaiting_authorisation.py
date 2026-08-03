@@ -11,6 +11,8 @@ waiting on a signatory. This is the queue an Authorised Signatory works from.
 import frappe
 from frappe import _
 
+from lab_management.lab_management.report.report_utils import where_clause
+
 
 def execute(filters=None):
 	filters = filters or {}
@@ -32,23 +34,11 @@ def columns():
 
 
 def data(filters):
-	conditions, values = [], {}
-	if filters.get("technician"):
-		conditions.append("w.technician = %(technician)s")
-		values["technician"] = filters["technician"]
-	if filters.get("customer"):
-		conditions.append("w.customer = %(customer)s")
-		values["customer"] = filters["customer"]
-	if filters.get("project"):
-		conditions.append("w.project = %(project)s")
-		values["project"] = filters["project"]
-	if filters.get("from_date"):
-		conditions.append("w.date_tested >= %(from_date)s")
-		values["from_date"] = filters["from_date"]
-	if filters.get("to_date"):
-		conditions.append("w.date_tested <= %(to_date)s")
-		values["to_date"] = filters["to_date"]
-	where = (" and " + " and ".join(conditions)) if conditions else ""
+	where, values = where_clause(
+		filters,
+		{"technician": "w.technician", "customer": "w.customer", "project": "w.project"},
+		date_column="w.date_tested",
+	)
 
 	return frappe.db.sql(
 		f"""

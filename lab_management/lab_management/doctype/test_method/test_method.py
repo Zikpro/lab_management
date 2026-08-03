@@ -4,12 +4,17 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import now_datetime
+
+from lab_management.engine import validate_limit_row
+from frappe.utils import cint, now_datetime
 
 #: Which helper functions each calculation shape is allowed to use. Kept here so
 #: a method author is told at approval time that a formula cannot work, rather
 #: than a technician discovering it mid-test.
 #: Always available, whatever the shape.
+#: More decimal places than this reports noise as though it were measurement.
+MAX_PRECISION = 9
+
 COMMON_HELPERS = {"avg", "sqrt", "ln", "abs", "min", "max", "round", "sum", "len", "pi", "atan_degrees"}
 
 SHAPE_HELPERS = {
@@ -34,6 +39,7 @@ class TestMethod(Document):
 	"""
 
 	def validate(self):
+		self.validate_counts()
 		self.validate_codes_unique()
 		self.validate_formula_references()
 		self.validate_acceptance_targets()
@@ -101,4 +107,27 @@ class TestMethod(Document):
 			if row.operator == "between" and row.min_value >= row.max_value:
 				frappe.throw(
 					_("Acceptance limit in row {0} has a minimum that is not below its maximum.").format(row.idx)
+				)
+
+		for row in self.acceptance:
+			validate_limit_row(row)
+
+	def validate_counts(self):
+		"""A method's own defaults, inherited by every worksheet run under it."""
+		if self.specimen_count is not None and cint(self.specimen_count) < 1:
+			frappe.throw(_("A test runs at least one specimen."))
+
+		if self.rounding_precision is not None and not 0 <= cint(self.rounding_precision) <= MAX_PRECISION:
+			frappe.throw(
+				_("Rounding precision must be between 0 and {0} decimal places.").format(MAX_PRECISION)
+			)
+
+		for row in self.formulas:
+			if row.precision_places is None:
+				continue
+			if not 0 <= cint(row.precision_places) <= MAX_PRECISION:
+				frappe.throw(
+					_("Row {0}: {1} decimal places is not a precision a result can be reported to.").format(
+						row.idx, row.precision_places
+					)
 				)

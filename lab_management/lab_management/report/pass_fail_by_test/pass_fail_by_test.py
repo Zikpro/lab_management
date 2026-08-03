@@ -16,6 +16,8 @@ are waiting on that.
 import frappe
 from frappe import _
 
+from lab_management.lab_management.report.report_utils import where_clause
+
 
 def execute(filters=None):
 	filters = filters or {}
@@ -34,41 +36,23 @@ def columns():
 
 
 def data(filters):
-	conditions, values = [], {}
-	if filters.get("from_date"):
-		conditions.append("date(w.issued_on) >= %(from_date)s")
-		values["from_date"] = filters["from_date"]
-	if filters.get("to_date"):
-		conditions.append("date(w.issued_on) <= %(to_date)s")
-		values["to_date"] = filters["to_date"]
-	if filters.get("customer"):
-		conditions.append("w.customer = %(customer)s")
-		values["customer"] = filters["customer"]
-	if filters.get("project"):
-		conditions.append("w.project = %(project)s")
-		values["project"] = filters["project"]
-	where = (" and " + " and ".join(conditions)) if conditions else ""
+	where, values = where_clause(
+		filters,
+		{"customer": "w.customer", "project": "w.project"},
+		date_column="date(w.issued_on)",
+	)
 
 	rows = frappe.db.sql(
 		f"""
 		select
 			w.method_name,
-			sum(case when assessable.ok = 1 and w.overall_verdict is not null then 1 else 0 end) as assessed,
-			sum(case when assessable.ok = 1 and w.overall_verdict like %(pass_like)s then 1 else 0 end) as passed,
-			sum(case when assessable.ok = 1 and w.overall_verdict is not null
+			sum(case when coalesce(s.status = 'Confirmed', 1) and w.overall_verdict is not null then 1 else 0 end) as assessed,
+			sum(case when coalesce(s.status = 'Confirmed', 1) and w.overall_verdict like %(pass_like)s then 1 else 0 end) as passed,
+			sum(case when coalesce(s.status = 'Confirmed', 1) and w.overall_verdict is not null
 					  and w.overall_verdict not like %(pass_like)s then 1 else 0 end) as failed,
-			sum(case when assessable.ok = 0 or w.overall_verdict is null then 1 else 0 end) as unassessed
+			sum(case when not coalesce(s.status = 'Confirmed', 1) or w.overall_verdict is null then 1 else 0 end) as unassessed
 		from `tabTest Worksheet` w
-		left join (
-			select w2.name,
-				case
-					when w2.specification is null then 1
-					when s.status = 'Confirmed' then 1
-					else 0
-				end as ok
-			from `tabTest Worksheet` w2
-			left join `tabSpecification` s on s.name = w2.specification
-		) assessable on assessable.name = w.name
+		left join `tabSpecification` s on s.name = w.specification
 		where w.docstatus = 1 {where}
 		group by w.method_name
 		order by w.method_name

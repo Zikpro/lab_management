@@ -44,9 +44,13 @@ def billable_worksheets(job):
 	return out
 
 
-@frappe.whitelist()
 def make_sales_invoice(job):
-	"""Build a draft Sales Invoice for everything billable on a job."""
+	"""Build a draft Sales Invoice for everything billable on a job.
+
+	Not whitelisted: it hands back an unsaved document, so it has not yet run
+	the zero-rate check or marked the tests as billed. Exposing it would make
+	the reachable endpoint the one that skips both guards.
+	"""
 	doc = frappe.get_doc("Laboratory Job", job)
 	doc.check_permission("read")
 

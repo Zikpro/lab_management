@@ -11,6 +11,8 @@ daily alert is scoped this way.
 
 import frappe
 from frappe import _
+
+from lab_management.lab_management.report.report_utils import where_clause
 from frappe.utils import getdate, nowdate
 
 DEFAULT_HORIZON_DAYS = 60
@@ -40,21 +42,14 @@ def columns():
 
 
 def data(filters):
-	conditions = []
-	values = {"horizon": int(filters.get("within_days") or DEFAULT_HORIZON_DAYS)}
-
-	# An instrument has no project of its own; it belongs to the work it was
-	# used on, so filtering by project means "apparatus this project relied on".
-	if filters.get("project"):
-		conditions.append("w.project = %(project)s")
-		values["project"] = filters["project"]
-	if filters.get("from_date"):
-		conditions.append("a.custom_calibration_due >= %(from_date)s")
-		values["from_date"] = filters["from_date"]
-	if filters.get("to_date"):
-		conditions.append("a.custom_calibration_due <= %(to_date)s")
-		values["to_date"] = filters["to_date"]
-	where = (" and " + " and ".join(conditions)) if conditions else ""
+	where, values = where_clause(
+		filters,
+		# An instrument has no project of its own; it belongs to the work it
+		# was used on, so "project" means "apparatus this project relied on".
+		{"project": "w.project"},
+		date_column="a.custom_calibration_due",
+	)
+	values["horizon"] = int(filters.get("within_days") or DEFAULT_HORIZON_DAYS)
 
 	rows = frappe.db.sql(
 		f"""
