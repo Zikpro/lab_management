@@ -1,7 +1,7 @@
 {
  "app": "lab_management",
  "charts": [],
- "content": "[{\"id\": \"labheader1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Lab Management</b></span>\", \"col\": 12}}, {\"id\": \"labsc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Test Worksheet\", \"col\": 4}}, {\"id\": \"labsc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Laboratory Sample\", \"col\": 4}}, {\"id\": \"labsc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Test Method\", \"col\": 4}}, {\"id\": \"labspacer\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"labtestingcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Testing\", \"col\": 4}}, {\"id\": \"labmethodcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Methods & Settings\", \"col\": 4}}]",
+ "content": "[{\"id\": \"labheader1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Lab Management</b></span>\", \"col\": 12}}, {\"id\": \"labsc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Test Worksheet\", \"col\": 4}}, {\"id\": \"labsc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Laboratory Sample\", \"col\": 4}}, {\"id\": \"labsc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Test Method\", \"col\": 4}}, {\"id\": \"labspacer\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"labtestingcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Testing\", \"col\": 4}}, {\"id\": \"labmethodcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Methods & Settings\", \"col\": 4}}, {\"id\": \"labreportcard\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}]",
  "creation": "2026-08-01 00:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -86,6 +86,74 @@
    "link_count": 0,
    "link_to": "Laboratory Settings",
    "link_type": "DocType",
+   "onboard": 0,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Reports",
+   "link_count": 5,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Samples Awaiting Testing",
+   "link_count": 0,
+   "link_to": "Samples Awaiting Testing",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Overdue Laboratory Jobs",
+   "link_count": 0,
+   "link_to": "Overdue Laboratory Jobs",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Worksheets Awaiting Authorisation",
+   "link_count": 0,
+   "link_to": "Worksheets Awaiting Authorisation",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Laboratory Turnaround",
+   "link_count": 0,
+   "link_to": "Laboratory Turnaround",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Calibration Due",
+   "link_count": 0,
+   "link_to": "Calibration Due",
+   "link_type": "Report",
    "onboard": 0,
    "only_for_countries": "",
    "type": "Link"
