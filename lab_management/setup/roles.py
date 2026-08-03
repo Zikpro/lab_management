@@ -35,6 +35,7 @@ SETUP_STEPS = (
 	"ensure_settings_defaults",
 	"seed_provisional_specification",
 	"ensure_billing_link_fields",
+	"sync_desktop_icon",
 )
 
 
@@ -57,6 +58,41 @@ def seed_provisional_specification():
 
 	if frappe.db.exists("DocType", "Specification"):
 		seed()
+
+
+def sync_desktop_icon():
+	"""Keep this app's desk tile showing this app's logo.
+
+	Frappe writes the Desktop Icon once, when it first sees the app, and never
+	revisits it -- so a site installed before the logo hook pointed anywhere
+	real keeps the frappe-framework placeholder forever. That is exactly what
+	test101 was showing. Same gap this app already documents for Workspaces;
+	it just was not applied to its own tile.
+	"""
+	details = (frappe.get_hooks("add_to_apps_screen", app_name="lab_management") or [None])[0]
+	if not details:
+		return
+
+	if not frappe.db.exists("Desktop Icon", "Lab Management"):
+		# Frappe creates the tile once, at first install. If it is missing the
+		# app is invisible on the desk however well it works underneath.
+		frappe.get_doc({
+			"doctype": "Desktop Icon", "label": "Lab Management",
+			"app": "lab_management", "icon_type": "App",
+			"logo_url": details.get("logo"), "link": details.get("route"),
+			"standard": 0,
+		}).insert(ignore_permissions=True)
+		frappe.clear_cache()
+		return
+
+	current = frappe.db.get_value(
+		"Desktop Icon", "Lab Management", ["logo_url", "link"], as_dict=True
+	)
+	wanted = {"logo_url": details.get("logo"), "link": details.get("route")}
+	changed = {k: v for k, v in wanted.items() if v and current.get(k) != v}
+	if changed:
+		frappe.db.set_value("Desktop Icon", "Lab Management", changed)
+		frappe.clear_cache()
 
 
 def ensure_billing_link_fields():
@@ -107,6 +143,14 @@ def ensure_settings_defaults():
 		"self_authorisation_action": "Block",
 		"calibration_expiry_action": "Block",
 		"failed_acceptance_action": "Warn",
+		"provisional_verdict_action": "Print with caveat",
+		"provisional_verdict_note": (
+			"Assessed against provisional limits. These have not been confirmed "
+			"against the specification governing this job."
+		),
+		"unassessed_note": (
+			"Reported without assessment: no acceptance limit is configured for this test."
+		),
 	}
 
 	# Laboratory Settings is a Single: it has no table of its own, its values

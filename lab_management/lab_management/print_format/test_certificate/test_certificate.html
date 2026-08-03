@@ -95,12 +95,12 @@
 		</tbody>
 	</table>
 
+	{%- set caveat = doc.verdict_caveat() %}
 	{%- if doc.overall_verdict and doc.verdict_is_printable() %}
 	<div class="lm-verdict">Result: <strong>{{ doc.overall_verdict }}</strong></div>
-	{%- elif doc.overall_verdict %}
-	<div class="lm-verdict lm-unassessed">
-		Reported without assessment: the limits for this job have not been confirmed.
-	</div>
+		{%- if caveat %}<div class="lm-unassessed">{{ caveat }}</div>{% endif %}
+	{%- elif caveat %}
+	<div class="lm-verdict lm-unassessed">{{ caveat }}</div>
 	{%- endif %}
 
 	{%- if doc.remarks %}

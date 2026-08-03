@@ -76,22 +76,46 @@ class TestSpecification(FrappeTestCase):
 		# the ACV fixture method itself allows <= 30, which would have passed
 		self.assertEqual(doc.overall_verdict, "Does not comply")
 
-	def test_a_provisional_limit_is_measured_but_never_printed(self):
+	def test_a_provisional_limit_prints_with_a_caveat_by_default(self):
+		"""The result is useful, and the certificate says the limit is not
+		confirmed rather than implying the laboratory vouched for it."""
+		settings = frappe.get_single("Laboratory Settings")
+		settings.provisional_verdict_action = "Print with caveat"
+		settings.save(ignore_permissions=True)
+
 		spec = self.make_spec(maximum=25, status="Provisional", name="Unconfirmed Spec")
 		doc = self.make_worksheet(spec)
-
-		# the laboratory still sees how the result sits
 		self.assertEqual(doc.overall_verdict, "Does not comply")
-		# but the client is not told, because nobody has checked the limit
+		self.assertTrue(doc.verdict_is_printable())
+		self.assertTrue(doc.verdict_caveat(), "an unconfirmed limit must say so")
+
+		doc.submit()
+		doc.reload()
+		html = frappe.get_print("Test Worksheet", doc.name, print_format="Test Certificate")
+		self.assertIn("Does not comply", html)
+		self.assertIn("not been confirmed", html)
+
+	def test_a_laboratory_can_withhold_provisional_verdicts_entirely(self):
+		"""Both stances are available; the laboratory chooses in Settings."""
+		settings = frappe.get_single("Laboratory Settings")
+		settings.provisional_verdict_action = "Do not print"
+		settings.save(ignore_permissions=True)
+
+		spec = self.make_spec(maximum=25, status="Provisional", name="Withheld Spec")
+		doc = self.make_worksheet(spec)
+		self.assertEqual(doc.overall_verdict, "Does not comply", "still measured internally")
 		self.assertFalse(doc.verdict_is_printable())
 
 		doc.submit()
 		doc.reload()
 		html = frappe.get_print("Test Worksheet", doc.name, print_format="Test Certificate")
 		self.assertNotIn("Does not comply", html)
-		self.assertIn("have not been confirmed", html)
 
 	def test_confirming_the_specification_lets_the_verdict_print(self):
+		settings = frappe.get_single("Laboratory Settings")
+		settings.provisional_verdict_action = "Do not print"
+		settings.save(ignore_permissions=True)
+
 		spec = self.make_spec(maximum=25, status="Provisional", name="Soon Confirmed Spec")
 		doc = self.make_worksheet(spec)
 		self.assertFalse(doc.verdict_is_printable())
@@ -101,6 +125,7 @@ class TestSpecification(FrappeTestCase):
 
 		doc.reload()
 		self.assertTrue(doc.verdict_is_printable())
+		self.assertFalse(doc.verdict_caveat(), "a confirmed limit needs no caveat")
 		self.assertEqual(spec.confirmed_by, "Administrator", "who vouched for it is recorded")
 		self.assertTrue(spec.confirmed_on)
 

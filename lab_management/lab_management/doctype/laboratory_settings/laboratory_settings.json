@@ -31,7 +31,13 @@
   "internal_cost_center",
   "calibration_alert_days",
   "seeded_methods",
-  "last_calibration_check"
+  "last_calibration_check",
+  "specification_section",
+  "default_specification",
+  "provisional_verdict_action",
+  "column_break_spec_set",
+  "provisional_verdict_note",
+  "unassessed_note"
  ],
  "fields": [
   {
@@ -211,12 +217,50 @@
    "label": "Last Calibration Check",
    "read_only": 1,
    "description": "When the daily calibration check last ran, and whether it succeeded. Silence here means the job is not running."
+  },
+  {
+   "fieldname": "specification_section",
+   "fieldtype": "Section Break",
+   "label": "Limits"
+  },
+  {
+   "fieldname": "default_specification",
+   "fieldtype": "Link",
+   "label": "Default Specification",
+   "options": "Specification",
+   "description": "Jobs start with this specification unless one is chosen. Set it and every test is measured against real limits instead of none."
+  },
+  {
+   "fieldname": "provisional_verdict_action",
+   "fieldtype": "Select",
+   "label": "Provisional Limits On Certificates",
+   "options": "Print with caveat\nDo not print",
+   "description": "What a certificate does when the governing specification is still Provisional. 'Print with caveat' shows the result and says the limits are unconfirmed; 'Do not print' shows neither.",
+   "default": "Print with caveat"
+  },
+  {
+   "fieldname": "column_break_spec_set",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "provisional_verdict_note",
+   "fieldtype": "Small Text",
+   "label": "Provisional Caveat",
+   "description": "Printed beside a verdict measured against limits nobody has confirmed yet.",
+   "default": "Assessed against provisional limits. These have not been confirmed against the specification governing this job."
+  },
+  {
+   "fieldname": "unassessed_note",
+   "fieldtype": "Small Text",
+   "label": "No-Limits Note",
+   "description": "Printed when a result has no limit to be judged against at all.",
+   "default": "Reported without assessment: no acceptance limit is configured for this test."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-08-02 00:00:00.000000",
+ "modified": "2026-08-03 15:58:45.309124",
  "modified_by": "Administrator",
  "module": "Lab Management",
  "name": "Laboratory Settings",

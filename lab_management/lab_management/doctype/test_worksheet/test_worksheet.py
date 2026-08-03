@@ -477,15 +477,30 @@ class TestWorksheet(Document):
 	def verdict_is_printable(self):
 		"""Whether this worksheet's verdict may appear on a certificate.
 
-		A limit nobody has checked is a guess, and a guess reaching a client as
-		"Complies" is the laboratory putting its name to something it never
-		verified. So a provisional specification computes and displays a
-		verdict internally, and prints nothing. Limits that came with the
-		method itself are the laboratory's own and print normally.
+		Limits that came with the method itself are the laboratory's own and
+		print normally. A provisional specification is the laboratory's call,
+		made in Laboratory Settings: printed with a caveat naming it as
+		unconfirmed, or withheld entirely. What it must never do is print as
+		though it were confirmed, because that is the laboratory putting its
+		name to a limit nobody checked.
 		"""
 		if not self.specification:
 			return True
-		return frappe.db.get_value("Specification", self.specification, "status") == "Confirmed"
+		if frappe.db.get_value("Specification", self.specification, "status") == "Confirmed":
+			return True
+		action = self.settings().provisional_verdict_action or "Print with caveat"
+		return action == "Print with caveat"
+
+	def verdict_caveat(self):
+		"""The line printed beside a verdict that is not fully vouched for."""
+		settings = self.settings()
+		if not self.overall_verdict:
+			return settings.unassessed_note or ""
+		if not self.specification:
+			return ""
+		if frappe.db.get_value("Specification", self.specification, "status") == "Confirmed":
+			return ""
+		return settings.provisional_verdict_note or ""
 
 	def certificate_layout(self):
 		"""The results as the certificate prints them: determinations down the

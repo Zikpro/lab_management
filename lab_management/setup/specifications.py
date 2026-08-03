@@ -9,10 +9,12 @@ laboratory is not typing a blank table, and every one of them carries the
 basis it came from.
 
 They are NOT Geotech's limits until Geotech says so. The specification ships
-with status Provisional, which means results are measured against these and
-shown against them internally, but no certificate prints a pass or a fail.
-The laboratory replaces the numbers with the ones its contracts actually
-specify, sets the status to Confirmed, and verdicts begin printing.
+with status Provisional. A provisional verdict is printed with a caveat
+naming the limits as unconfirmed -- or withheld entirely, whichever the
+laboratory chooses in Laboratory Settings. What it never does is print as
+though the limit were confirmed. The laboratory replaces the numbers with the
+ones its contracts actually specify and sets the status to Confirmed, and the
+caveat stops appearing.
 
 The limits that genuinely vary most between specifications are marked as such
 in their basis text, because a number that looks authoritative is more
@@ -74,6 +76,7 @@ def seed_provisional_specification():
 	later migrate must not quietly put a suggested value back.
 	"""
 	if frappe.db.exists("Specification", PROVISIONAL_SPEC):
+		adopt_as_default(PROVISIONAL_SPEC)
 		return
 
 	doc = frappe.new_doc("Specification")
@@ -110,5 +113,22 @@ def seed_provisional_specification():
 		return
 
 	doc.insert(ignore_permissions=True)
+	adopt_as_default(doc.name)
 	frappe.db.commit()
 	return doc.name
+
+
+def adopt_as_default(specification):
+	"""Point the laboratory at a specification, if it has not chosen one.
+
+	Runs whether or not this call created the record, because a site seeded
+	before the default setting existed already has the specification and would
+	otherwise never adopt it -- leaving every job measured against nothing.
+	Only ever fills a blank: a laboratory that picked its own default keeps it.
+	"""
+	if frappe.db.get_single_value("Laboratory Settings", "default_specification"):
+		return
+	if frappe.db.exists("Specification", specification):
+		frappe.db.set_single_value(
+			"Laboratory Settings", "default_specification", specification
+		)

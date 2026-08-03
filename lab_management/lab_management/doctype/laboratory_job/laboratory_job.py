@@ -8,7 +8,24 @@ from frappe.model.document import Document
 
 class LaboratoryJob(Document):
 	def validate(self):
+		self.apply_default_specification()
 		self.validate_customer_or_project()
+
+	def apply_default_specification(self):
+		"""Start a job on the laboratory's usual specification.
+
+		Without one, every result is measured against nothing and every
+		certificate reports a bare number -- which is how both seeded
+		certificates came out with no verdict at all. The default lives in
+		Laboratory Settings so the laboratory can change it without a release,
+		and it only fills a blank: a job that names its own specification is
+		never overridden.
+		"""
+		if self.specification:
+			return
+		self.specification = frappe.db.get_single_value(
+			"Laboratory Settings", "default_specification"
+		)
 
 	def validate_customer_or_project(self):
 		"""mandatory_depends_on on customer/project only ever runs in the
