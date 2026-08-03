@@ -68,6 +68,15 @@ def sync_desktop_icon():
 	real keeps the frappe-framework placeholder forever. That is exactly what
 	test101 was showing. Same gap this app already documents for Workspaces;
 	it just was not applied to its own tile.
+
+	`link_type` matters as much as the logo. This app's tile was left
+	**External**, so the apps screen rendered it as an absolute URL with
+	target="_blank" -- clicking Lab Management opened a second tab and left the
+	first one behind, while Construction Management, whose tile says
+	**Workspace Sidebar**, navigated in place to /desk/...?sidebar=... . Two
+	tabs onto the same desk is not a cosmetic difference: the sidebar, the
+	route and the back button all stop agreeing with each other. This app is
+	workspace-backed like any other desk app, so External was simply wrong.
 	"""
 	details = (frappe.get_hooks("add_to_apps_screen", app_name="lab_management") or [None])[0]
 	if not details:
@@ -80,15 +89,20 @@ def sync_desktop_icon():
 			"doctype": "Desktop Icon", "label": "Lab Management",
 			"app": "lab_management", "icon_type": "App",
 			"logo_url": details.get("logo"), "link": details.get("route"),
+			"link_type": "Workspace Sidebar",
 			"standard": 0,
 		}).insert(ignore_permissions=True)
 		frappe.clear_cache()
 		return
 
 	current = frappe.db.get_value(
-		"Desktop Icon", "Lab Management", ["logo_url", "link"], as_dict=True
+		"Desktop Icon", "Lab Management", ["logo_url", "link", "link_type"], as_dict=True
 	)
-	wanted = {"logo_url": details.get("logo"), "link": details.get("route")}
+	wanted = {
+		"logo_url": details.get("logo"),
+		"link": details.get("route"),
+		"link_type": "Workspace Sidebar",
+	}
 	changed = {k: v for k, v in wanted.items() if v and current.get(k) != v}
 	if changed:
 		frappe.db.set_value("Desktop Icon", "Lab Management", changed)

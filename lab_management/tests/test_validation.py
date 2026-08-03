@@ -98,3 +98,52 @@ class TestCalibrationJobObservability(FrappeTestCase):
 			frappe.db.exists("Error Log", {"error": ["like", "%boom%"]}),
 			"the traceback must reach the error log, not just the worker",
 		)
+
+
+class TestDeskTile(FrappeTestCase):
+	"""The app's own tile on the apps screen.
+
+	Frappe writes a Desktop Icon once, when it first meets an app, and never
+	revisits it -- so anything wrong at install time stays wrong forever unless
+	the app reconciles it. sync_desktop_icon() runs on every migrate for
+	exactly that reason, and these assert what it must reconcile.
+	"""
+
+	def test_the_tile_opens_in_this_window_not_a_new_tab(self):
+		"""link_type must be Workspace Sidebar, never External.
+
+		Left External -- which is how this app's tile was actually created --
+		the apps screen renders an absolute URL with target="_blank", so
+		clicking Lab Management opened a second tab onto the same desk and
+		abandoned the first. Construction Management, whose tile says Workspace
+		Sidebar, navigates in place. This app is workspace-backed too.
+		"""
+		from lab_management.setup.roles import sync_desktop_icon
+
+		if not frappe.db.exists("Desktop Icon", "Lab Management"):
+			self.skipTest("no desk tile on this site")
+
+		# whatever state the site is in, including the broken one
+		frappe.db.set_value("Desktop Icon", "Lab Management", "link_type", "External")
+		sync_desktop_icon()
+
+		self.assertEqual(
+			frappe.db.get_value("Desktop Icon", "Lab Management", "link_type"),
+			"Workspace Sidebar",
+			"an External tile opens the desk in a second tab",
+		)
+
+	def test_the_tile_points_at_the_route_the_hook_declares(self):
+		from lab_management.setup.roles import sync_desktop_icon
+
+		if not frappe.db.exists("Desktop Icon", "Lab Management"):
+			self.skipTest("no desk tile on this site")
+
+		details = frappe.get_hooks("add_to_apps_screen", app_name="lab_management")[0]
+		frappe.db.set_value("Desktop Icon", "Lab Management", "link", "/app/stale-route")
+		sync_desktop_icon()
+
+		self.assertEqual(
+			frappe.db.get_value("Desktop Icon", "Lab Management", "link"),
+			details.get("route"),
+		)
