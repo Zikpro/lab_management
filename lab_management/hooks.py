@@ -39,6 +39,9 @@ after_migrate = "lab_management.setup.roles.after_migrate"
 # -----------
 
 app_include_js = "/assets/lab_management/js/entry_panel.js"
+
+# Only loaded on the Asset form, which is where lab instruments are registered.
+doctype_js = {"Asset": "public/js/asset_calibration.js"}
 app_include_css = "/assets/lab_management/css/entry_panel.css"
 
 # Scheduled tasks
