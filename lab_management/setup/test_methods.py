@@ -348,6 +348,56 @@ SOIL = [
 		],
 	},
 	{
+		"test_name": "California Bearing Ratio",
+		"standard": "AASHTO T193 / BS 1377-4",
+		"shape": "Multi Stage",
+		"specimen_count": 3,
+		"inputs": [
+			("blows", "Number of blows", "", "Per Specimen", 1),
+			("g_2_5", "Gauge reading at 2.5 mm", "division", "Per Specimen", 1),
+			("g_5_0", "Gauge reading at 5.0 mm", "division", "Per Specimen", 0),
+			("ring_factor", "Proving ring factor", "kN/division", "Per Test", 1),
+		],
+		"formulas": [
+			("f_2_5", "Force on plunger at 2.5 mm", "g_2_5 * ring_factor", "Per Specimen", "kN", 4, 1),
+			("f_5_0", "Force on plunger at 5.0 mm", "g_5_0 * ring_factor", "Per Specimen", "kN", 4, 1),
+			# The standard loads a well-graded crushed stone carries at those
+			# two penetrations; CBR is this soil as a percentage of that.
+			("cbr_2_5", "CBR at 2.5 mm", "f_2_5 * 100 / 13.2", "Per Specimen", "%", 2, 1),
+			("cbr_5_0", "CBR at 5.0 mm", "f_5_0 * 100 / 20", "Per Specimen", "%", 2, 1),
+			# The standard takes the higher of the two, not the 2.5 mm value:
+			# a 5 mm figure that comes out higher means the 2.5 mm reading
+			# understated the soil.
+			("cbr", "CBR", "max(cbr_2_5, cbr_5_0)", "Per Specimen", "%", 1, 1),
+		],
+	},
+	{
+		"test_name": "Atterberg Limits",
+		"standard": "BS 1377-2 : 1990 / AASHTO T89, T90",
+		"shape": "Curve Fit",
+		"specimen_count": 4,
+		"inputs": [
+			("penetration", "Cone penetration", "mm", "Per Specimen", 1),
+			("wet_tin", "Wet soil + tin", "g", "Per Specimen", 1),
+			("dry_tin", "Dry soil + tin", "g", "Per Specimen", 1),
+			("tin", "Mass of tin", "g", "Per Specimen", 1),
+			("plastic_limit", "Plastic limit, measured", "%", "Per Test", 0),
+			("l0", "Initial length of bar", "mm", "Per Test", 0),
+			("ld", "Oven-dried length of bar", "mm", "Per Test", 0),
+		],
+		"formulas": [
+			("mc", "Moisture content", "(wet_tin - dry_tin) / (dry_tin - tin) * 100",
+			 "Per Specimen", "%", 2, 1),
+			# Liquid limit is the moisture content at 20 mm penetration, read
+			# off the fitted line rather than off a chart by eye.
+			("ll", "Liquid limit",
+			 "linreg_intercept(penetration, mc) + linreg_slope(penetration, mc) * 20",
+			 "Per Test", "%", 1, 1),
+			("pi", "Plasticity index", "ll - plastic_limit", "Per Test", "%", 1, 1),
+			("ls", "Linear shrinkage", "(l0 - ld) / l0 * 100", "Per Test", "%", 2, 1),
+		],
+	},
+	{
 		"test_name": "Particle Size Distribution (Soil)",
 		"standard": "BS 1377-2 : 1990",
 		"shape": "Sieve Series",

@@ -232,23 +232,52 @@ def backfill_reading_taken():
 
 
 def seed_methods_if_never_seeded():
-	"""Load the laboratory's test methods on a site that has none.
+	"""Offer each shipped method to the site exactly once, ever.
 
-	Runs on migrate as well as install, because an install that failed part
-	way through leaves a site with the doctypes and no methods and nothing
-	would ever put them there -- a fresh install must not depend on a
-	patch that only ever runs on upgrade.
+	Two failures to avoid at the same time. Seeding only when the site has no
+	methods at all means a method added in a later release never reaches a
+	laboratory that is already running -- so the twenty-first test would sit
+	in the code and never appear. Seeding whatever is missing means a method
+	the laboratory deliberately retired comes back on the next deployment,
+	which is worse: it re-arms a test somebody decided to stop offering.
 
-	Guarded on the site having no methods at all rather than on each method
-	individually: once the laboratory has a library, it is theirs. A manager
-	who retires a method must not find it back after the next deployment.
+	So the site records the names it has already been offered. A name in that
+	ledger is never offered again, whether it is still there or was retired.
+	A name absent from it is new, and arrives.
 	"""
-	if frappe.db.count("Test Method"):
-		return
+	from lab_management.setup.test_methods import ALL_METHODS, build
 
-	from lab_management.setup.test_methods import seed_test_methods
+	offered = set()
+	stored = frappe.db.get_single_value("Laboratory Settings", "seeded_methods")
+	if stored:
+		try:
+			offered = set(json.loads(stored))
+		except ValueError:
+			offered = set()
 
-	created = seed_test_methods()
+	# A site seeded before this ledger existed has methods but no record of
+	# them; treat what is already there as offered rather than re-creating it.
+	if not offered and frappe.db.count("Test Method"):
+		offered = set(frappe.get_all("Test Method", pluck="test_name"))
+
+	created = []
+	for spec, stream in ALL_METHODS:
+		if spec["test_name"] in offered:
+			continue
+		if frappe.db.exists("Test Method", {"test_name": spec["test_name"]}):
+			offered.add(spec["test_name"])
+			continue
+
+		doc = build(spec, stream)
+		doc.insert(ignore_permissions=True)
+		doc.submit()
+		created.append(doc.name)
+		offered.add(spec["test_name"])
+
+	frappe.db.set_single_value(
+		"Laboratory Settings", "seeded_methods", json.dumps(sorted(offered))
+	)
 	if created:
 		frappe.db.commit()
 		print(f"Lab Management: seeded {len(created)} test methods")
+	return created

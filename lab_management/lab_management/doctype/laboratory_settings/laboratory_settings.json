@@ -29,7 +29,8 @@
   "column_break_chg",
   "internal_price_list",
   "internal_cost_center",
-  "calibration_alert_days"
+  "calibration_alert_days",
+  "seeded_methods"
  ],
  "fields": [
   {
@@ -194,6 +195,14 @@
    "fieldtype": "Int",
    "label": "Calibration Alert (Days)",
    "description": "How many days ahead of a calibration expiring the laboratory is warned. Left blank, 14."
+  },
+  {
+   "fieldname": "seeded_methods",
+   "fieldtype": "Small Text",
+   "label": "Methods Already Seeded",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Names this app has ever offered, so a method the laboratory retired is not put back, and a method added in a later release still arrives."
   }
  ],
  "index_web_pages_for_search": 1,

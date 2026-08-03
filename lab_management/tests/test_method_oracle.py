@@ -172,6 +172,39 @@ CASES = {
 		},
 		"per_test": {"cohesion": 1.12},
 	},
+	# TP1(0.0-1.5m).xlsx "CBR", proving ring 0.05528 kN/division.
+	# Their sheet leaves the 5 mm reading blank on the 30- and 65-blow moulds,
+	# so only the 10-blow mould exercises both penetrations.
+	"California Bearing Ratio": {
+		"specimens": {
+			1: {"blows": 10, "g_2_5": 18.4, "g_5_0": 38.2},
+			2: {"blows": 30, "g_2_5": 54.0},
+			3: {"blows": 65, "g_2_5": 65.2},
+		},
+		"test": {"ring_factor": 0.05528},
+		"per_specimen": {
+			1: {"cbr_2_5": 7.71, "cbr_5_0": 10.56, "cbr": 10.6},
+			2: {"cbr_2_5": 22.61},
+			3: {"cbr_2_5": 27.30},
+		},
+	},
+	# BH1(0.0-4.5m)1.xlsx "PI. (2)" -- the four liquid-limit determinations.
+	"Atterberg Limits": {
+		"specimens": {
+			1: {"penetration": 16.0, "wet_tin": 22.4, "dry_tin": 20.26, "tin": 10.1},
+			2: {"penetration": 17.6, "wet_tin": 22.8, "dry_tin": 20.5, "tin": 10.1},
+			3: {"penetration": 20.4, "wet_tin": 21.1, "dry_tin": 18.45, "tin": 7.1},
+			4: {"penetration": 21.8, "wet_tin": 32.2, "dry_tin": 27.8, "tin": 9.6},
+		},
+		"test": {"l0": 140.0, "ld": 139.5},
+		"per_specimen": {
+			1: {"mc": 21.06}, 2: {"mc": 22.12}, 3: {"mc": 23.35}, 4: {"mc": 24.18},
+		},
+		# Their sheet reads 23.22 by fitting penetration on moisture and
+		# inverting; this fits moisture on penetration and reads it at 20 mm,
+		# which is the way the standard describes it. They agree to 2 dp.
+		"per_test": {"ll": 23.2, "ls": 0.36},
+	},
 	"Concrete Cube Compressive Strength": {
 		"specimens": {
 			1: {"side": 0.15, "mass": 7.29, "load": 835.22},
@@ -202,10 +235,15 @@ class TestMethodOracle(FrappeTestCase):
 	def test_every_case_reproduces_the_clients_spreadsheet(self):
 		for test_name, case in CASES.items():
 			with self.subTest(method=test_name):
+				# Evaluated the way a worksheet does. Some of these sheets
+				# genuinely leave a reading untaken -- two CBR moulds have no
+				# 5 mm reading -- and the engine must decline to compute from
+				# a measurement nobody made rather than treat it as zero.
 				result = evaluate_method(
 					self.method_for(test_name),
 					case["specimens"],
 					case.get("test", {}),
+					skip_incomplete=True,
 				)
 				for index, expected in case.get("per_specimen", {}).items():
 					for code, value in expected.items():
@@ -357,3 +395,50 @@ class TestMethodSeed(FrappeTestCase):
 									   ["docstatus", "is_active"], as_dict=True)
 		self.assertEqual(restored.docstatus, 1)
 		self.assertTrue(restored.is_active)
+
+	def test_a_method_added_in_a_later_release_reaches_a_running_site(self):
+		"""The gap that hid CBR and Atterberg from every existing site."""
+		from lab_management.setup.roles import seed_methods_if_never_seeded
+
+		seed_methods_if_never_seeded()
+		ledger = frappe.db.get_single_value("Laboratory Settings", "seeded_methods")
+		self.assertTrue(ledger, "the site records what it has been offered")
+
+		import json as _json
+
+		offered = set(_json.loads(ledger))
+		# pretend a new method shipped: drop one name from the ledger and
+		# remove the record, as a fresh release would look
+		name = frappe.db.get_value("Test Method", {"test_name": "Sand Equivalent"})
+		doc = frappe.get_doc("Test Method", name)
+		if doc.docstatus == 1:
+			doc.cancel()
+		frappe.delete_doc("Test Method", name, force=True, ignore_permissions=True)
+		offered.discard("Sand Equivalent")
+		frappe.db.set_single_value(
+			"Laboratory Settings", "seeded_methods", _json.dumps(sorted(offered))
+		)
+
+		seed_methods_if_never_seeded()
+		self.assertTrue(
+			frappe.db.exists("Test Method", {"test_name": "Sand Equivalent"}),
+			"a method the site has not been offered before must arrive",
+		)
+
+	def test_a_retired_method_is_not_resurrected(self):
+		"""Deleting a method is a decision, not an accident to repair."""
+		from lab_management.setup.roles import seed_methods_if_never_seeded
+
+		seed_methods_if_never_seeded()
+
+		name = frappe.db.get_value("Test Method", {"test_name": "Bitumen Affinity"})
+		doc = frappe.get_doc("Test Method", name)
+		if doc.docstatus == 1:
+			doc.cancel()
+		frappe.delete_doc("Test Method", name, force=True, ignore_permissions=True)
+
+		seed_methods_if_never_seeded()
+		self.assertFalse(
+			frappe.db.exists("Test Method", {"test_name": "Bitumen Affinity"}),
+			"a retired method must stay retired",
+		)
