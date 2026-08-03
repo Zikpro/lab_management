@@ -32,6 +32,10 @@ class TestWorksheet(Document):
 
 	def on_submit(self):
 		self.issue_certificate()
+		self.post_internal_charge()
+
+	def on_cancel(self):
+		self.reverse_internal_charge()
 
 	# ------------------------------------------------------------------ setup
 
@@ -290,6 +294,107 @@ class TestWorksheet(Document):
 		self.db_set("certificate_revision", revision)
 		self.db_set("issued_on", now_datetime())
 		self.db_set("authorised_by", frappe.session.user)
+
+	# -------------------------------------------------------- internal charge
+
+	def post_internal_charge(self):
+		"""A test run for one of the company's own projects is a cost to that
+		project, not revenue. Authorising it posts that cost.
+
+		Only for internal jobs, and only when the laboratory has switched it on
+		and named the accounts. Once switched on it fails loudly rather than
+		skipping: someone who asked for their projects to carry laboratory cost
+		would rather be told the rate is missing than find the cost silently
+		absent at the end of the job.
+		"""
+		settings = self.settings()
+		if not settings.post_internal_charges:
+			return
+		if not (self.job and frappe.db.get_value("Laboratory Job", self.job, "is_internal")):
+			return
+
+		project = frappe.db.get_value("Laboratory Job", self.job, "project")
+		if not project:
+			frappe.throw(
+				_("This internal job has no Project, so its tests have nothing to be charged to."),
+				title=_("Cannot post internal charge"),
+			)
+
+		for field, label in (
+			("internal_expense_account", _("Laboratory Charge Account")),
+			("internal_recovery_account", _("Internal Recovery Account")),
+		):
+			if not settings.get(field):
+				frappe.throw(
+					_("Set {0} in Laboratory Settings, or switch off Post Internal Charges.").format(
+						frappe.bold(label)
+					),
+					title=_("Internal charging is not configured"),
+				)
+
+		rate = self.internal_charge_rate()
+		if not rate:
+			method = self.method_name or self.test_method
+			frappe.throw(
+				_("No rate found for {0}. Give its Test Method a Billing Item priced on {1}.").format(
+					frappe.bold(method), frappe.bold(settings.internal_price_list or _("the internal price list"))
+				),
+				title=_("Cannot value this test"),
+			)
+
+		company = frappe.db.get_value("Project", project, "company") or frappe.defaults.get_user_default("Company")
+		entry = frappe.get_doc({
+			"doctype": "Journal Entry",
+			"voucher_type": "Journal Entry",
+			"company": company,
+			"posting_date": self.date_tested or nowdate(),
+			"user_remark": _("Laboratory test {0} on certificate {1}").format(
+				self.method_name or "", self.certificate_no or self.name
+			),
+			"accounts": [
+				{
+					"account": settings.internal_expense_account,
+					"debit_in_account_currency": rate,
+					"project": project,
+					"cost_center": settings.internal_cost_center or None,
+				},
+				{
+					"account": settings.internal_recovery_account,
+					"credit_in_account_currency": rate,
+					"cost_center": settings.internal_cost_center or None,
+				},
+			],
+		})
+		entry.insert(ignore_permissions=True)
+		entry.submit()
+		self.db_set("internal_charge_entry", entry.name)
+
+	def internal_charge_rate(self):
+		"""What this test is worth, from its method's billing item."""
+		item = frappe.db.get_value("Test Method", self.test_method, "result_item")
+		if not item:
+			return 0
+
+		price_list = self.settings().internal_price_list
+		filters = {"item_code": item}
+		if price_list:
+			filters["price_list"] = price_list
+		return frappe.db.get_value("Item Price", filters, "price_list_rate") or 0
+
+	def reverse_internal_charge(self):
+		"""Cancelling a certificate must take its cost back off the project.
+
+		The ledger is append-only, so this cancels the journal entry rather
+		than deleting it -- the charge and its reversal both stay visible.
+		"""
+		if not self.internal_charge_entry:
+			return
+		if frappe.db.get_value("Journal Entry", self.internal_charge_entry, "docstatus") != 1:
+			return
+
+		entry = frappe.get_doc("Journal Entry", self.internal_charge_entry)
+		entry.flags.ignore_permissions = True
+		entry.cancel()
 
 	# ------------------------------------------------------------ certificate
 

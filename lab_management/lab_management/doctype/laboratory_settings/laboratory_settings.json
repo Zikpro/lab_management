@@ -20,7 +20,15 @@
   "certificate_section",
   "default_signatory",
   "column_break_cert",
-  "certificate_letterhead"
+  "certificate_letterhead",
+  "charging_section",
+  "post_internal_charges",
+  "internal_expense_account",
+  "internal_recovery_account",
+  "column_break_chg",
+  "internal_price_list",
+  "internal_cost_center",
+  "calibration_alert_days"
  ],
  "fields": [
   {
@@ -127,6 +135,55 @@
    "fieldtype": "Link",
    "label": "Certificate Letter Head",
    "options": "Letter Head"
+  },
+  {
+   "fieldname": "charging_section",
+   "fieldtype": "Section Break",
+   "label": "Internal Charging"
+  },
+  {
+   "fieldname": "post_internal_charges",
+   "fieldtype": "Check",
+   "label": "Post Internal Charges",
+   "description": "When a test on an internal job is authorised, post its value as a cost to that job's project. Off until the accounts below are set.",
+   "default": "0"
+  },
+  {
+   "fieldname": "internal_expense_account",
+   "fieldtype": "Link",
+   "label": "Laboratory Charge Account",
+   "options": "Account",
+   "description": "Debited with the value of the test, carrying the project, so it lands in that project's cost."
+  },
+  {
+   "fieldname": "internal_recovery_account",
+   "fieldtype": "Link",
+   "label": "Internal Recovery Account",
+   "options": "Account",
+   "description": "Credited with the same value. The laboratory recovers internally what the project is charged."
+  },
+  {
+   "fieldname": "column_break_chg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "internal_price_list",
+   "fieldtype": "Link",
+   "label": "Internal Price List",
+   "options": "Price List",
+   "description": "Where the rate for each test's billing item is read from."
+  },
+  {
+   "fieldname": "internal_cost_center",
+   "fieldtype": "Link",
+   "label": "Cost Center",
+   "options": "Cost Center"
+  },
+  {
+   "fieldname": "calibration_alert_days",
+   "fieldtype": "Int",
+   "label": "Calibration Alert (Days)",
+   "description": "How many days ahead of a calibration expiring the laboratory is warned. Left blank, 14."
   }
  ],
  "index_web_pages_for_search": 1,
