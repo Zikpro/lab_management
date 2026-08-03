@@ -40,6 +40,41 @@ def after_migrate():
 	ensure_asset_calibration_field()
 	ensure_settings_defaults()
 	seed_provisional_specification()
+	ensure_billing_link_fields()
+
+
+def ensure_billing_link_fields():
+	"""Trace an invoice line back to the test it billed.
+
+	Without these an invoice is just amounts: nobody can answer "which
+	certificate is this line?" when a client queries it, and the app has no
+	way to tell an already-billed test from a new one. Created here rather
+	than exported as fixtures so a site that installed earlier picks them up
+	on migrate, same as the calibration field.
+	"""
+	wanted = [
+		{
+			"dt": "Sales Invoice", "fieldname": "lab_job", "label": "Laboratory Job",
+			"fieldtype": "Link", "options": "Laboratory Job",
+			"insert_after": "po_no", "read_only": 1, "no_copy": 1,
+		},
+		{
+			"dt": "Sales Invoice Item", "fieldname": "lab_test_worksheet",
+			"label": "Test Worksheet", "fieldtype": "Link", "options": "Test Worksheet",
+			"insert_after": "item_name", "read_only": 1, "no_copy": 1,
+		},
+	]
+
+	created = False
+	for spec in wanted:
+		name = f"{spec['dt']}-{spec['fieldname']}"
+		if frappe.db.exists("Custom Field", name):
+			continue
+		frappe.get_doc({"doctype": "Custom Field", **spec}).insert(ignore_permissions=True)
+		created = True
+
+	if created:
+		frappe.clear_cache()
 
 
 def seed_provisional_specification():

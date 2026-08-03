@@ -46,6 +46,7 @@
   "issued_on",
   "authorised_by",
   "internal_charge_entry",
+  "sales_invoice",
   "remarks_section",
   "remarks"
  ],
@@ -307,6 +308,16 @@
    "no_copy": 1,
    "depends_on": "eval:doc.internal_charge_entry",
    "description": "The cost posted to this job's project when the certificate was issued."
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "label": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.sales_invoice",
+   "description": "The invoice this test was billed on."
   },
   {
    "fieldname": "remarks_section",

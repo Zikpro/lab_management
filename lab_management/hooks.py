@@ -49,3 +49,14 @@ scheduler_events = {
 		"lab_management.tasks.check_calibration_expiry",
 	],
 }
+
+# Document events
+# ---------------
+
+doc_events = {
+	"Sales Invoice": {
+		# Cancelling an invoice must release its tests to be billed again,
+		# otherwise a mistaken invoice strands that work permanently.
+		"on_cancel": "lab_management.billing.on_sales_invoice_cancel",
+	},
+}
