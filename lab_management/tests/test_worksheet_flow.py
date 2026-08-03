@@ -345,3 +345,59 @@ class TestWorksheetFlow(FrappeTestCase):
 			"company": company, "available_for_use_date": nowdate(),
 			"purchase_date": nowdate(), "gross_purchase_amount": 1000, "net_purchase_amount": 1000,
 		}).insert(ignore_permissions=True, ignore_mandatory=True)
+
+	# ------------------------------------------------------- the certificate
+	#
+	# certificate_layout() is what the Test Certificate print format renders.
+	# Kept in the controller rather than in the format's Jinja so the transpose
+	# (determinations down, specimens across) can be asserted here.
+
+	def test_the_certificate_shows_readings_down_and_specimens_across(self):
+		doc = self.make_worksheet()
+		doc.insert()
+		self.fill(doc, {1: {"m1": 2307.5, "m2": 689.5}, 2: {"m1": 2322.4, "m2": 673.9}})
+		doc.save()
+
+		layout = doc.certificate_layout()
+		self.assertEqual(layout["specimens"], [1, 2])
+
+		m1 = next(r for r in layout["determinations"] if r["code"] == "m1")
+		self.assertEqual(m1["label"], "Mass of original test specimen")
+		self.assertEqual(m1["cells"][1], 2307.5)
+		self.assertEqual(m1["cells"][2], 2322.4)
+
+		acv = next(r for r in layout["results"] if r["code"] == "acv")
+		self.assertEqual(acv["cells"][1], 29.88)
+		self.assertEqual(acv["cells"][2], 29.02)
+
+		# the whole-test average carries no specimen, so it sits under index 0
+		avg = next(r for r in layout["results"] if r["code"] == "acv_avg")
+		self.assertTrue(avg["per_test"])
+		self.assertEqual(avg["cells"][0], 29.45)
+
+	def test_the_certificate_leaves_out_intermediate_results(self):
+		"""Only what the method marks is_reported reaches the client."""
+		method = frappe.get_doc("Test Method", self.method)
+		unreported = [f.output_code for f in method.formulas if not f.is_reported]
+
+		doc = self.make_worksheet()
+		doc.insert()
+		self.fill(doc, {1: {"m1": 2307.5, "m2": 689.5}, 2: {"m1": 2322.4, "m2": 673.9}})
+		doc.save()
+
+		shown = {r["code"] for r in doc.certificate_layout()["results"]}
+		for code in unreported:
+			self.assertNotIn(code, shown)
+
+	def test_the_certificate_renders_for_a_real_authorised_worksheet(self):
+		doc = self.make_worksheet()
+		doc.insert()
+		self.fill(doc, {1: {"m1": 2307.5, "m2": 689.5}, 2: {"m1": 2322.4, "m2": 673.9}})
+		doc.save()
+		doc.submit()
+		doc.reload()
+
+		html = frappe.get_print("Test Worksheet", doc.name, print_format="Test Certificate")
+		self.assertIn(doc.certificate_no, html)
+		self.assertIn("Materials Technologist", html)
+		self.assertIn("29.45", html)

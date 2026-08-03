@@ -1,0 +1,190 @@
+{%- set layout = doc.certificate_layout() -%}
+{%- set job = frappe.get_doc("Laboratory Job", doc.job) if doc.job else None -%}
+{%- set sample = frappe.get_doc("Laboratory Sample", doc.sample) if doc.sample else None -%}
+
+<div class="lm-cert">
+
+	<div class="lm-cert-head">
+		<div class="lm-cert-title">Test Certificate</div>
+		<div class="lm-cert-no">
+			{{ doc.certificate_no or "" }}{% if doc.certificate_revision %}
+				<span class="lm-rev">Revision {{ doc.certificate_revision }}</span>
+			{% endif %}
+		</div>
+	</div>
+
+	{%- if doc.certificate_revision %}
+	<div class="lm-supersede">
+		This revision supersedes all earlier issues of certificate
+		{{ doc.certificate_no }}.
+	</div>
+	{%- endif %}
+
+	<table class="lm-ident">
+		<tr>
+			<th>Client</th><td>{{ doc.customer or (job and job.is_internal and "Internal") or "" }}</td>
+			<th>Sample No.</th><td>{{ doc.sample or "" }}</td>
+		</tr>
+		<tr>
+			<th>Project</th><td>{{ doc.project or "" }}</td>
+			<th>Date Sampled</th><td>{{ frappe.format(sample.date_sampled, "Date") if sample and sample.date_sampled else "" }}</td>
+		</tr>
+		<tr>
+			<th>Contractor</th><td>{{ job.contractor if job else "" }}</td>
+			<th>Date Tested</th><td>{{ frappe.format(doc.date_tested, "Date") if doc.date_tested else "" }}</td>
+		</tr>
+		<tr>
+			<th>Location</th><td>{{ job.site_location if job else "" }}</td>
+			<th>Material</th><td>{{ doc.material_stream or "" }}</td>
+		</tr>
+		<tr>
+			<th>Description</th><td colspan="3">{{ doc.sample_description or "" }}</td>
+		</tr>
+	</table>
+
+	<table class="lm-method">
+		<tr>
+			<th>Test</th><td>{{ doc.method_name or "" }}</td>
+			<th>Standard</th><td>{{ doc.method_standard or "" }}</td>
+		</tr>
+	</table>
+
+	<table class="lm-results">
+		<thead>
+			<tr>
+				<th class="lm-l">Determination</th>
+				<th class="lm-s">Sym</th>
+				{%- for i in layout.specimens %}
+				<th class="lm-v">Specimen {{ i }}</th>
+				{%- endfor %}
+				{%- if not layout.specimens %}<th class="lm-v">Value</th>{% endif %}
+			</tr>
+		</thead>
+		<tbody>
+			{%- for row in layout.determinations %}
+			<tr>
+				<td class="lm-l">{{ row.label }}{% if row.unit %} <span class="lm-u">({{ row.unit }})</span>{% endif %}</td>
+				<td class="lm-s">{{ row.code }}</td>
+				{%- if row.per_test %}
+				<td class="lm-v" colspan="{{ layout.specimens|length or 1 }}">
+					{{ row.cells.get(0) if row.cells.get(0) is not none else "&mdash;" }}
+				</td>
+				{%- else %}
+					{%- for i in layout.specimens %}
+					<td class="lm-v">{{ row.cells.get(i) if row.cells.get(i) is not none else "&mdash;" }}</td>
+					{%- endfor %}
+				{%- endif %}
+			</tr>
+			{%- endfor %}
+
+			{%- for row in layout.results %}
+			<tr class="lm-result">
+				<td class="lm-l">{{ row.label }}{% if row.unit %} <span class="lm-u">({{ row.unit }})</span>{% endif %}</td>
+				<td class="lm-s">{{ row.code }}</td>
+				{%- if row.per_test %}
+				<td class="lm-v" colspan="{{ layout.specimens|length or 1 }}">
+					{{ row.cells.get(0) if row.cells.get(0) is not none else "&mdash;" }}
+				</td>
+				{%- else %}
+					{%- for i in layout.specimens %}
+					<td class="lm-v">{{ row.cells.get(i) if row.cells.get(i) is not none else "&mdash;" }}</td>
+					{%- endfor %}
+				{%- endif %}
+			</tr>
+			{%- endfor %}
+		</tbody>
+	</table>
+
+	{%- if doc.overall_verdict %}
+	<div class="lm-verdict">Result: <strong>{{ doc.overall_verdict }}</strong></div>
+	{%- endif %}
+
+	{%- if doc.remarks %}
+	<div class="lm-remarks"><span>Remarks:</span> {{ doc.remarks }}</div>
+	{%- endif %}
+
+	{%- if doc.equipment %}
+	<div class="lm-apparatus">
+		Apparatus:
+		{%- for row in doc.equipment %}
+			{{ row.asset_name or row.asset }}{% if not loop.last %}, {% endif %}
+		{%- endfor %}
+	</div>
+	{%- endif %}
+
+	<div class="lm-note">
+		Results relate only to the item tested, as received by the laboratory.
+	</div>
+
+	<table class="lm-sign">
+		<tr>
+			<td>
+				<div class="lm-sig-role">Materials Technologist</div>
+				<div class="lm-sig-name">{{ frappe.db.get_value("User", doc.technician, "full_name") or doc.technician or "" }}</div>
+				<div class="lm-sig-line">Signature</div>
+			</td>
+			<td>
+				<div class="lm-sig-role">Authorised By</div>
+				<div class="lm-sig-name">{{ frappe.db.get_value("User", doc.authorised_by, "full_name") or doc.authorised_by or "" }}</div>
+				<div class="lm-sig-line">Signature</div>
+			</td>
+			<td>
+				<div class="lm-sig-role">Date of Issue</div>
+				<div class="lm-sig-name">{{ frappe.format(doc.issued_on, "Date") if doc.issued_on else "" }}</div>
+				<div class="lm-sig-line">&nbsp;</div>
+			</td>
+		</tr>
+	</table>
+
+</div>
+
+<style>
+	.lm-cert { font-size: 9.5pt; color: #000; }
+	.lm-cert-head {
+		display: flex; justify-content: space-between; align-items: flex-end;
+		border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 12px;
+	}
+	.lm-cert-title { font-size: 15pt; font-weight: 700; letter-spacing: 0.02em; }
+	.lm-cert-no { font-size: 11pt; font-weight: 700; text-align: right; }
+	.lm-rev { display: block; font-size: 8.5pt; font-weight: 600; }
+
+	.lm-supersede {
+		border: 1px solid #000; padding: 5px 8px; margin-bottom: 12px;
+		font-size: 8.5pt; font-weight: 600;
+	}
+
+	.lm-ident, .lm-method, .lm-results, .lm-sign {
+		width: 100%; border-collapse: collapse; margin-bottom: 12px;
+	}
+	.lm-ident th, .lm-method th {
+		text-align: left; font-weight: 600; width: 14%;
+		padding: 3px 8px 3px 0; vertical-align: top; white-space: nowrap;
+	}
+	.lm-ident td, .lm-method td { padding: 3px 16px 3px 0; vertical-align: top; }
+	.lm-method { border-top: 1px solid #999; padding-top: 6px; }
+
+	.lm-results { margin-top: 4px; }
+	.lm-results thead th {
+		font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em;
+		border-bottom: 1px solid #000; padding: 0 6px 5px; text-align: center;
+	}
+	.lm-results thead th.lm-l { text-align: left; width: 46%; }
+	.lm-results td { padding: 4px 6px; border-bottom: 1px solid #ddd; }
+	.lm-results td.lm-l { text-align: left; }
+	.lm-results td.lm-s, .lm-results th.lm-s { text-align: center; width: 8%; }
+	.lm-results td.lm-v { text-align: center; }
+	.lm-u { color: #555; }
+	tr.lm-result td { font-weight: 700; border-top: 1px solid #000; border-bottom: none; }
+
+	.lm-verdict { margin: 10px 0 4px; font-size: 10.5pt; }
+	.lm-remarks { margin-bottom: 6px; }
+	.lm-remarks span { font-weight: 600; }
+	.lm-apparatus { font-size: 8.5pt; color: #333; margin-bottom: 6px; }
+	.lm-note { font-size: 8pt; color: #333; font-style: italic; margin: 10px 0 22px; }
+
+	.lm-sign { margin-top: 26px; }
+	.lm-sign td { width: 33%; padding-right: 18px; vertical-align: bottom; }
+	.lm-sig-role { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em; color: #333; }
+	.lm-sig-name { font-weight: 600; padding: 2px 0 26px; }
+	.lm-sig-line { border-top: 1px solid #000; padding-top: 3px; font-size: 8pt; color: #333; }
+</style>

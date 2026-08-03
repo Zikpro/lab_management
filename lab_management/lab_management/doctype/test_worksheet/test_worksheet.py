@@ -291,6 +291,47 @@ class TestWorksheet(Document):
 		self.db_set("issued_on", now_datetime())
 		self.db_set("authorised_by", frappe.session.user)
 
+	# ------------------------------------------------------------ certificate
+
+	def certificate_layout(self):
+		"""The results as the certificate prints them: determinations down the
+		page, specimens across it.
+
+		The same orientation the laboratory's own sheets use and the same one
+		the entry panel draws, so a technician checking a certificate against
+		the worksheet they filled is reading the identical shape. Built here
+		rather than in the print format's Jinja so it can be tested, and so a
+		second output format later reuses it instead of reimplementing the
+		transpose.
+		"""
+		specimens = sorted({r.specimen_index for r in self.readings if r.specimen_index})
+
+		def collect(rows, code_field):
+			ordered, seen = [], {}
+			for row in rows:
+				code = row.get(code_field)
+				if code not in seen:
+					seen[code] = {
+						"code": code,
+						"label": row.label or code,
+						"unit": row.unit or "",
+						"per_test": not row.specimen_index,
+						"cells": {},
+					}
+					ordered.append(seen[code])
+				seen[code]["cells"][row.specimen_index] = row.value
+			return ordered
+
+		# Only what the method marks as reported reaches the client; the
+		# intermediate steps stay on the worksheet.
+		reported = {r.output_code for r in self.get_method().formulas if r.is_reported}
+
+		return {
+			"specimens": specimens,
+			"determinations": collect(self.readings, "input_code"),
+			"results": [r for r in collect(self.outputs, "output_code") if r["code"] in reported],
+		}
+
 
 @frappe.whitelist()
 def get_entry_layout(worksheet):
