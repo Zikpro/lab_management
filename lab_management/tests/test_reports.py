@@ -200,3 +200,156 @@ class TestOperationalReports(FrappeTestCase):
 			with self.subTest(report=name):
 				roles = frappe.get_all("Has Role", filters={"parent": name, "parenttype": "Report"}, pluck="role")
 				self.assertTrue(roles, f"{name} would otherwise be readable by anyone")
+
+
+class TestReportFilters(FrappeTestCase):
+	"""Every report narrows by project and by date range.
+
+	A filter that renders but does not narrow is worse than none: it invites
+	someone to believe a list is scoped when it is not. So these assert the
+	row count actually changes, not that the control exists.
+	"""
+
+	REPORTS = [
+		"Samples Awaiting Testing", "Overdue Laboratory Jobs",
+		"Worksheets Awaiting Authorisation", "Laboratory Turnaround",
+		"Calibration Due", "Pass Fail by Test",
+	]
+
+	def setUp(self):
+		self.customer = ensure_customer()
+		self.method = ensure_acv_method()
+		self.technician = ensure_technician()
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def make_project(self, name):
+		if frappe.db.exists("Project", {"project_name": name}):
+			return frappe.db.get_value("Project", {"project_name": name}, "name")
+		return frappe.get_doc({"doctype": "Project", "project_name": name}).insert(
+			ignore_permissions=True
+		).name
+
+	def test_every_report_offers_project_and_a_date_range(self):
+		"""The filters are declared where the desk actually reads them."""
+		import os
+
+		import lab_management
+
+		base = os.path.join(os.path.dirname(lab_management.__file__), "lab_management", "report")
+		for name in self.REPORTS:
+			with self.subTest(report=name):
+				slug = name.lower().replace(" ", "_")
+				path = os.path.join(base, slug, f"{slug}.js")
+				self.assertTrue(os.path.exists(path), f"{name} has no filter script")
+				script = open(path).read()
+				for field in ("project", "from_date", "to_date"):
+					self.assertIn(f'fieldname: "{field}"', script, f"{name} is missing {field}")
+
+	def test_the_project_filter_actually_narrows(self):
+		mine = self.make_project("Filter Project A")
+		theirs = self.make_project("Filter Project B")
+
+		job = frappe.get_doc({
+			"doctype": "Laboratory Job", "customer": self.customer,
+			"date_received": nowdate(), "project": mine,
+		}).insert(ignore_permissions=True)
+		sample = frappe.get_doc({
+			"doctype": "Laboratory Sample", "job": job.name, "material_stream": "Aggregate",
+			"sample_description": "filter fixture", "date_sampled": nowdate(), "project": mine,
+		}).insert(ignore_permissions=True)
+
+		on_mine = [r["sample"] for r in rows_of("Samples Awaiting Testing", {"project": mine})]
+		self.assertIn(sample.name, on_mine)
+
+		on_theirs = [r["sample"] for r in rows_of("Samples Awaiting Testing", {"project": theirs})]
+		self.assertNotIn(sample.name, on_theirs, "another project's samples must not appear")
+
+	def test_the_date_range_actually_narrows(self):
+		job = frappe.get_doc({
+			"doctype": "Laboratory Job", "customer": self.customer,
+			"date_received": add_days(nowdate(), -20),
+		}).insert(ignore_permissions=True)
+		sample = frappe.get_doc({
+			"doctype": "Laboratory Sample", "job": job.name, "material_stream": "Aggregate",
+			"sample_description": "date fixture", "date_sampled": add_days(nowdate(), -20),
+		}).insert(ignore_permissions=True)
+
+		inside = [r["sample"] for r in rows_of(
+			"Samples Awaiting Testing",
+			{"from_date": add_days(nowdate(), -30), "to_date": nowdate()},
+		)]
+		self.assertIn(sample.name, inside)
+
+		outside = [r["sample"] for r in rows_of(
+			"Samples Awaiting Testing",
+			{"from_date": add_days(nowdate(), -5), "to_date": nowdate()},
+		)]
+		self.assertNotIn(sample.name, outside, "a sample outside the window must drop out")
+
+	def test_every_report_still_runs_with_all_filters_applied(self):
+		"""Guards against a filter that only breaks when combined."""
+		project = self.make_project("Filter Project A")
+		combined = {
+			"project": project,
+			"from_date": add_days(nowdate(), -90),
+			"to_date": nowdate(),
+			"customer": self.customer,
+		}
+		for name in self.REPORTS:
+			with self.subTest(report=name):
+				rows_of(name, combined)
+
+
+class TestReportAccess(FrappeTestCase):
+	"""The roles a report names must actually be able to open it.
+
+	Listing roles on a Report is not sufficient. Frappe also checks the
+	report's ref_doctype, so a laboratory report anchored on an ERPNext
+	doctype is refused to every laboratory role -- which is how Calibration
+	Due, the report that protects certificate validity, was unopenable by the
+	Lab Manager responsible for calibration.
+	"""
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def user_with(self, role, email):
+		if not frappe.db.exists("User", email):
+			user = frappe.get_doc({
+				"doctype": "User", "email": email, "first_name": role.replace(" ", ""),
+				"last_name": "Probe", "send_welcome_email": 0,
+			}).insert(ignore_permissions=True)
+			user.append("roles", {"role": role})
+			user.save(ignore_permissions=True)
+		return email
+
+	def test_each_report_opens_for_a_role_it_names(self):
+		for name in TestReportFilters.REPORTS:
+			roles = frappe.get_all(
+				"Has Role", filters={"parent": name, "parenttype": "Report"}, pluck="role"
+			)
+			role = "Lab Manager" if "Lab Manager" in roles else roles[0]
+			email = self.user_with(role, f"{role.lower().replace(' ', '.')}@example.com")
+
+			with self.subTest(report=name, role=role):
+				frappe.set_user(email)
+				try:
+					rows_of(name)
+				except frappe.PermissionError as exc:
+					self.fail(f"{role} is named on {name} but cannot open it: {exc}")
+				finally:
+					frappe.set_user("Administrator")
+
+	def test_no_report_is_anchored_outside_this_app(self):
+		"""ref_doctype gates access, so anchoring on another app's doctype
+		silently hands the gate to that app's permissions."""
+		ours = set(frappe.get_all(
+			"DocType", filters={"module": "Lab Management"}, pluck="name"
+		))
+		for name in TestReportFilters.REPORTS:
+			with self.subTest(report=name):
+				ref = frappe.db.get_value("Report", name, "ref_doctype")
+				self.assertIn(ref, ours, f"{name} is anchored on {ref}, outside Lab Management")

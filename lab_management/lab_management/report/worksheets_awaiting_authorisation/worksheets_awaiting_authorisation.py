@@ -26,6 +26,7 @@ def columns():
 		{"label": _("Client"), "fieldname": "customer", "fieldtype": "Link", "options": "Customer", "width": 150},
 		{"label": _("Technician"), "fieldname": "technician", "fieldtype": "Link", "options": "User", "width": 160},
 		{"label": _("Date Tested"), "fieldname": "date_tested", "fieldtype": "Date", "width": 110},
+		{"label": _("Project"), "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": 150},
 		{"label": _("Result"), "fieldname": "overall_verdict", "fieldtype": "Data", "width": 130},
 	]
 
@@ -35,12 +36,24 @@ def data(filters):
 	if filters.get("technician"):
 		conditions.append("w.technician = %(technician)s")
 		values["technician"] = filters["technician"]
+	if filters.get("customer"):
+		conditions.append("w.customer = %(customer)s")
+		values["customer"] = filters["customer"]
+	if filters.get("project"):
+		conditions.append("w.project = %(project)s")
+		values["project"] = filters["project"]
+	if filters.get("from_date"):
+		conditions.append("w.date_tested >= %(from_date)s")
+		values["from_date"] = filters["from_date"]
+	if filters.get("to_date"):
+		conditions.append("w.date_tested <= %(to_date)s")
+		values["to_date"] = filters["to_date"]
 	where = (" and " + " and ".join(conditions)) if conditions else ""
 
 	return frappe.db.sql(
 		f"""
 		select
-			w.name as worksheet, w.method_name, w.sample, w.customer,
+			w.name as worksheet, w.method_name, w.sample, w.customer, w.project,
 			w.technician, w.date_tested, w.overall_verdict,
 			datediff(curdate(), w.date_tested) as waiting_days
 		from `tabTest Worksheet` w

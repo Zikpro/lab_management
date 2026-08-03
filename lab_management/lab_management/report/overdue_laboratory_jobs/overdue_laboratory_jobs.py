@@ -29,6 +29,7 @@ def columns():
 		{"label": _("Received"), "fieldname": "date_received", "fieldtype": "Date", "width": 110},
 		{"label": _("Samples"), "fieldname": "samples", "fieldtype": "Int", "width": 90},
 		{"label": _("Certified"), "fieldname": "certified", "fieldtype": "Int", "width": 90},
+		{"label": _("Project"), "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": 150},
 		{"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 110},
 	]
 
@@ -41,12 +42,21 @@ def data(filters):
 	if filters.get("customer"):
 		conditions.append("j.customer = %(customer)s")
 		values["customer"] = filters["customer"]
+	if filters.get("project"):
+		conditions.append("j.project = %(project)s")
+		values["project"] = filters["project"]
+	if filters.get("from_date"):
+		conditions.append("j.date_received >= %(from_date)s")
+		values["from_date"] = filters["from_date"]
+	if filters.get("to_date"):
+		conditions.append("j.date_received <= %(to_date)s")
+		values["to_date"] = filters["to_date"]
 	where = (" and " + " and ".join(conditions)) if conditions else ""
 
 	return frappe.db.sql(
 		f"""
 		select
-			j.name as job, j.customer, j.date_received, j.status,
+			j.name as job, j.customer, j.project, j.date_received, j.status,
 			coalesce(j.required_by, date_add(j.date_received, interval %(turnaround)s day)) as due_date,
 			datediff(
 				curdate(),

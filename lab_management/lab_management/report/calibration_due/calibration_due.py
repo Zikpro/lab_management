@@ -35,29 +35,46 @@ def columns():
 		{"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 120},
 		{"label": _("Last Used"), "fieldname": "last_used", "fieldtype": "Date", "width": 110},
 		{"label": _("Worksheets"), "fieldname": "usage_count", "fieldtype": "Int", "width": 100},
+		{"label": _("Projects"), "fieldname": "projects", "fieldtype": "Data", "width": 200},
 	]
 
 
 def data(filters):
-	horizon = int(filters.get("within_days") or DEFAULT_HORIZON_DAYS)
+	conditions = []
+	values = {"horizon": int(filters.get("within_days") or DEFAULT_HORIZON_DAYS)}
+
+	# An instrument has no project of its own; it belongs to the work it was
+	# used on, so filtering by project means "apparatus this project relied on".
+	if filters.get("project"):
+		conditions.append("w.project = %(project)s")
+		values["project"] = filters["project"]
+	if filters.get("from_date"):
+		conditions.append("a.custom_calibration_due >= %(from_date)s")
+		values["from_date"] = filters["from_date"]
+	if filters.get("to_date"):
+		conditions.append("a.custom_calibration_due <= %(to_date)s")
+		values["to_date"] = filters["to_date"]
+	where = (" and " + " and ".join(conditions)) if conditions else ""
 
 	rows = frappe.db.sql(
-		"""
+		f"""
 		select
 			a.name as asset, a.asset_name, a.custom_calibration_due as calibration_due,
 			datediff(a.custom_calibration_due, curdate()) as days_remaining,
 			max(w.date_tested) as last_used,
-			count(distinct w.name) as usage_count
+			count(distinct w.name) as usage_count,
+			group_concat(distinct w.project order by w.project separator ', ') as projects
 		from `tabAsset` a
 		inner join `tabTest Equipment` e on e.asset = a.name
 		inner join `tabTest Worksheet` w on w.name = e.parent
 		where a.docstatus < 2
 			and a.custom_calibration_due is not null
 			and datediff(a.custom_calibration_due, curdate()) <= %(horizon)s
+			{where}
 		group by a.name, a.asset_name, a.custom_calibration_due
 		order by a.custom_calibration_due
 		""",
-		{"horizon": horizon},
+		values,
 		as_dict=True,
 	)
 

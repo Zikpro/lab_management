@@ -44,6 +44,9 @@ def data(filters):
 	if filters.get("customer"):
 		conditions.append("w.customer = %(customer)s")
 		values["customer"] = filters["customer"]
+	if filters.get("project"):
+		conditions.append("w.project = %(project)s")
+		values["project"] = filters["project"]
 	where = (" and " + " and ".join(conditions)) if conditions else ""
 
 	rows = frappe.db.sql(

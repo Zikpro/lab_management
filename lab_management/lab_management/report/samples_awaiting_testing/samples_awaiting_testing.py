@@ -25,6 +25,7 @@ def columns():
 		{"label": _("Material"), "fieldname": "material_stream", "fieldtype": "Data", "width": 100},
 		{"label": _("Description"), "fieldname": "sample_description", "fieldtype": "Data", "width": 200},
 		{"label": _("Date Sampled"), "fieldname": "date_sampled", "fieldtype": "Date", "width": 110},
+		{"label": _("Project"), "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": 150},
 		{"label": _("Status"), "fieldname": "status", "fieldtype": "Data", "width": 100},
 	]
 
@@ -37,6 +38,15 @@ def data(filters):
 	if filters.get("material_stream"):
 		conditions.append("s.material_stream = %(material_stream)s")
 		values["material_stream"] = filters["material_stream"]
+	if filters.get("project"):
+		conditions.append("coalesce(s.project, j.project) = %(project)s")
+		values["project"] = filters["project"]
+	if filters.get("from_date"):
+		conditions.append("coalesce(j.date_received, s.date_sampled) >= %(from_date)s")
+		values["from_date"] = filters["from_date"]
+	if filters.get("to_date"):
+		conditions.append("coalesce(j.date_received, s.date_sampled) <= %(to_date)s")
+		values["to_date"] = filters["to_date"]
 
 	where = (" and " + " and ".join(conditions)) if conditions else ""
 
@@ -45,6 +55,7 @@ def data(filters):
 		select
 			s.name as sample, s.job, j.customer, s.material_stream,
 			s.sample_description, s.date_sampled, s.status,
+			coalesce(s.project, j.project) as project,
 			datediff(curdate(), coalesce(j.date_received, s.date_sampled)) as waiting_days
 		from `tabLaboratory Sample` s
 		inner join `tabLaboratory Job` j on j.name = s.job

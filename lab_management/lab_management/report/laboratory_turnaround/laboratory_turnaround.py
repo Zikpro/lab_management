@@ -28,6 +28,7 @@ def columns():
 		{"label": _("Technician"), "fieldname": "technician", "fieldtype": "Link", "options": "User", "width": 150},
 		{"label": _("Received"), "fieldname": "date_received", "fieldtype": "Date", "width": 110},
 		{"label": _("Issued"), "fieldname": "issued_on", "fieldtype": "Date", "width": 110},
+		{"label": _("Project"), "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": 150},
 		{"label": _("Worksheet"), "fieldname": "worksheet", "fieldtype": "Link", "options": "Test Worksheet", "width": 130},
 	]
 
@@ -43,12 +44,15 @@ def data(filters):
 	if filters.get("customer"):
 		conditions.append("w.customer = %(customer)s")
 		values["customer"] = filters["customer"]
+	if filters.get("project"):
+		conditions.append("w.project = %(project)s")
+		values["project"] = filters["project"]
 	where = (" and " + " and ".join(conditions)) if conditions else ""
 
 	return frappe.db.sql(
 		f"""
 		select
-			w.certificate_no, w.name as worksheet, w.method_name, w.customer,
+			w.certificate_no, w.name as worksheet, w.method_name, w.customer, w.project,
 			w.technician, j.date_received, date(w.issued_on) as issued_on,
 			datediff(date(w.issued_on), j.date_received) as turnaround_days
 		from `tabTest Worksheet` w
