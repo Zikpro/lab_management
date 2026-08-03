@@ -27,6 +27,7 @@ class TestWorksheet(Document):
 		self.calculate()
 
 	def before_submit(self):
+		self.validate_not_self_authorised()
 		self.validate_readings_complete()
 		self.validate_acceptance()
 
@@ -241,6 +242,31 @@ class TestWorksheet(Document):
 				frappe.msgprint(message, indicator="orange", alert=True)
 			else:
 				row.calibration_status = "Valid"
+
+	def validate_not_self_authorised(self):
+		"""The person who ran the test cannot be the person who signs it off.
+
+		Role permissions already stop a Lab Technician submitting at all, so
+		the ordinary case is safe. This closes the narrower one: an Authorised
+		Signatory who also runs tests could otherwise author a worksheet and
+		authorise their own work, which is the whole separation the five
+		laboratory roles exist to create. A certificate signed by the person
+		who performed the test is not independent, and that is what makes it
+		contestable when the result is disputed.
+		"""
+		if self.technician != frappe.session.user:
+			return
+
+		message = _(
+			"{0} ran this test, so cannot also authorise it. A certificate needs a "
+			"second pair of eyes: have another Authorised Signatory issue it."
+		).format(frappe.bold(frappe.db.get_value("User", self.technician, "full_name") or self.technician))
+
+		if (self.settings().self_authorisation_action or "Block") == "Warn":
+			frappe.msgprint(message, indicator="orange", alert=True)
+			return
+
+		frappe.throw(message, title=_("Cannot authorise your own work"))
 
 	def validate_readings_complete(self):
 		method = self.get_method()

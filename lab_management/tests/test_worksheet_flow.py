@@ -21,6 +21,23 @@ def ensure_customer(name="UNOPS"):
 	return name
 
 
+def ensure_technician(email="lab.technician@example.com"):
+	"""A real technician, distinct from whoever authorises.
+
+	The worksheet refuses to let one person both run a test and sign it off,
+	so a test that used Administrator for both would be asserting against a
+	situation the laboratory is not allowed to be in.
+	"""
+	if not frappe.db.exists("User", email):
+		user = frappe.get_doc({
+			"doctype": "User", "email": email, "first_name": "Lab", "last_name": "Technician",
+			"send_welcome_email": 0,
+		}).insert(ignore_permissions=True)
+		user.append("roles", {"role": "Lab Technician"})
+		user.save(ignore_permissions=True)
+	return email
+
+
 def ensure_acv_method():
 	"""The Aggregate Crushing Value method, approved, as a Lab Manager would leave it."""
 	existing = frappe.db.get_value("Test Method", {"test_name": "ACV Flow Fixture", "docstatus": 1})
@@ -62,6 +79,7 @@ class TestWorksheetFlow(FrappeTestCase):
 	def setUp(self):
 		self.customer = ensure_customer()
 		self.method = ensure_acv_method()
+		self.technician = ensure_technician()
 
 		self.job = frappe.get_doc(
 			{
@@ -93,7 +111,7 @@ class TestWorksheetFlow(FrappeTestCase):
 			"doctype": "Test Worksheet",
 			"sample": self.sample.name,
 			"test_method": self.method,
-			"technician": "Administrator",
+			"technician": self.technician,
 			"date_tested": nowdate(),
 		}
 		values.update(kwargs)
@@ -189,6 +207,7 @@ class TestWorksheetFlow(FrappeTestCase):
 		self.assertEqual(doc.certificate_revision, 0)
 		self.assertTrue(doc.issued_on)
 		self.assertEqual(doc.authorised_by, "Administrator")
+		self.assertNotEqual(doc.authorised_by, doc.technician, "signed by a second pair of eyes")
 
 	def test_a_correction_issues_the_next_revision_not_a_new_certificate(self):
 		doc = self.make_worksheet()

@@ -28,6 +28,7 @@ def after_install():
 	backfill_reading_taken()
 	seed_methods_if_never_seeded()
 	ensure_asset_calibration_field()
+	ensure_settings_defaults()
 
 
 def after_migrate():
@@ -36,6 +37,39 @@ def after_migrate():
 	backfill_reading_taken()
 	seed_methods_if_never_seeded()
 	ensure_asset_calibration_field()
+	ensure_settings_defaults()
+
+
+def ensure_settings_defaults():
+	"""Give newly-added mandatory settings their default on a site that
+	already has the Singleton.
+
+	A DocField `default` is applied when a record is created. Laboratory
+	Settings is a Singleton created at install, so a mandatory field added
+	afterwards lands on it unset -- and then the record cannot be saved at
+	all, MandatoryError, including by the code trying to repair it. Same
+	shape as the Workspace fixture problem: sync creates, it does not
+	reconcile.
+	"""
+	required_defaults = {
+		"self_authorisation_action": "Block",
+		"calibration_expiry_action": "Block",
+		"failed_acceptance_action": "Warn",
+	}
+
+	# Laboratory Settings is a Single: it has no table of its own, its values
+	# live in tabSingles, so has_column would always be false here.
+	meta = frappe.get_meta("Laboratory Settings")
+	missing = {
+		field: default
+		for field, default in required_defaults.items()
+		if meta.has_field(field)
+		and not frappe.db.get_single_value("Laboratory Settings", field)
+	}
+	if missing:
+		for field, default in missing.items():
+			frappe.db.set_single_value("Laboratory Settings", field, default)
+		frappe.clear_cache()
 
 
 def ensure_asset_calibration_field():

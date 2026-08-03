@@ -14,6 +14,7 @@
   "control_section",
   "calibration_expiry_action",
   "failed_acceptance_action",
+  "self_authorisation_action",
   "column_break_ctl",
   "standard_turnaround_days",
   "sample_retention_days",
@@ -93,6 +94,15 @@
    "label": "Result Outside Acceptance Limits",
    "options": "Warn\nBlock Certificate",
    "reqd": 1
+  },
+  {
+   "fieldname": "self_authorisation_action",
+   "fieldtype": "Select",
+   "label": "Authorising Own Work",
+   "options": "Block\nWarn",
+   "default": "Block",
+   "reqd": 1,
+   "description": "What happens when the technician who ran a test is also the person authorising it. A certificate is only defensible if those are different people."
   },
   {
    "fieldname": "column_break_ctl",

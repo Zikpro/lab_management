@@ -17,7 +17,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
 from lab_management.tasks import check_calibration_expiry
-from lab_management.tests.test_worksheet_flow import ensure_acv_method
+from lab_management.tests.test_worksheet_flow import ensure_acv_method, ensure_technician
 
 
 def account_of(root_type, company):
@@ -76,7 +76,7 @@ class TestInternalCharge(FrappeTestCase):
 
 		doc = frappe.get_doc({
 			"doctype": "Test Worksheet", "sample": sample.name, "test_method": self.method,
-			"technician": "Administrator", "date_tested": nowdate(),
+			"technician": ensure_technician(), "date_tested": nowdate(),
 		})
 		doc.insert()
 		for row in doc.readings:
@@ -129,7 +129,7 @@ class TestInternalCharge(FrappeTestCase):
 		}).insert(ignore_permissions=True)
 		doc = frappe.get_doc({
 			"doctype": "Test Worksheet", "sample": sample.name, "test_method": self.method,
-			"technician": "Administrator", "date_tested": nowdate(),
+			"technician": ensure_technician(), "date_tested": nowdate(),
 		})
 		doc.insert()
 		for row in doc.readings:
@@ -195,7 +195,7 @@ class TestCalibrationAlert(FrappeTestCase):
 		}).insert(ignore_permissions=True)
 		doc = frappe.get_doc({
 			"doctype": "Test Worksheet", "sample": sample.name, "test_method": method,
-			"technician": "Administrator", "date_tested": nowdate(),
+			"technician": ensure_technician(), "date_tested": nowdate(),
 		})
 		doc.append("equipment", {"asset": asset.name, "calibration_due": add_days(nowdate(), 365)})
 		doc.insert()
@@ -249,3 +249,87 @@ class TestCalibrationAlert(FrappeTestCase):
 			"for_user": user, "document_type": "Asset", "document_name": asset.name,
 		})
 		self.assertEqual(count, 1, "a daily job must not stack duplicate alerts")
+
+
+class TestSegregationOfDuties(FrappeTestCase):
+	"""The person who ran a test cannot be the person who signs it off.
+
+	Role permissions already stop a Lab Technician submitting at all. This
+	covers the narrower case the roles alone do not: an Authorised Signatory
+	who also runs tests. Tested as a real user, never as Administrator, since
+	Administrator bypasses permission checks and would report a false pass.
+	"""
+
+	def setUp(self):
+		self.method = ensure_acv_method()
+		self.signatory = self.ensure_signatory()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def ensure_signatory(self, email="signatory@example.com"):
+		if not frappe.db.exists("User", email):
+			user = frappe.get_doc({
+				"doctype": "User", "email": email, "first_name": "Auth", "last_name": "Signatory",
+				"send_welcome_email": 0,
+			}).insert(ignore_permissions=True)
+			for role in ("Authorised Signatory", "Lab Technician"):
+				user.append("roles", {"role": role})
+			user.save(ignore_permissions=True)
+		return email
+
+	def make_worksheet(self, technician):
+		job = frappe.get_doc({
+			"doctype": "Laboratory Job", "customer": frappe.db.get_value("Customer", {}, "name"),
+			"date_received": nowdate(),
+		}).insert(ignore_permissions=True)
+		sample = frappe.get_doc({
+			"doctype": "Laboratory Sample", "job": job.name, "material_stream": "Aggregate",
+			"sample_description": "SoD probe", "date_sampled": nowdate(),
+		}).insert(ignore_permissions=True)
+		doc = frappe.get_doc({
+			"doctype": "Test Worksheet", "sample": sample.name, "test_method": self.method,
+			"technician": technician, "date_tested": nowdate(),
+		})
+		doc.insert(ignore_permissions=True)
+		for row in doc.readings:
+			row.value = {"m1": 2307.5, "m2": 689.5}.get(row.input_code)
+			row.has_value = 1
+		doc.save(ignore_permissions=True)
+		return doc
+
+	def test_a_signatory_cannot_authorise_a_test_they_ran_themselves(self):
+		doc = self.make_worksheet(technician=self.signatory)
+		frappe.set_user(self.signatory)
+
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			doc.submit()
+		self.assertIn("authorise", str(ctx.exception).lower())
+
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Test Worksheet", doc.name, "docstatus"), 0)
+		self.assertFalse(frappe.db.get_value("Test Worksheet", doc.name, "certificate_no"))
+
+	def test_a_signatory_can_authorise_someone_elses_test(self):
+		doc = self.make_worksheet(technician=ensure_technician())
+		frappe.set_user(self.signatory)
+
+		doc.submit()
+		doc.reload()
+
+		self.assertTrue(doc.certificate_no)
+		self.assertNotEqual(doc.technician, doc.authorised_by)
+
+	def test_a_laboratory_may_relax_it_deliberately(self):
+		"""A one-person laboratory can switch to Warn, but must choose to."""
+		settings = frappe.get_single("Laboratory Settings")
+		settings.self_authorisation_action = "Warn"
+		settings.save(ignore_permissions=True)
+
+		doc = self.make_worksheet(technician=self.signatory)
+		frappe.set_user(self.signatory)
+		doc.submit()
+		doc.reload()
+
+		self.assertTrue(doc.certificate_no)
