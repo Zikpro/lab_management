@@ -326,22 +326,30 @@ class TestReportAccess(FrappeTestCase):
 			user.save(ignore_permissions=True)
 		return email
 
-	def test_each_report_opens_for_a_role_it_names(self):
+	def test_each_report_opens_for_every_role_it_names(self):
+		"""Every named role, not a sample of one.
+
+		Checking only Lab Manager hid that a Lab Coordinator -- named on the
+		turnaround and queue reports, and whose whole job is that queue --
+		could not open them, because ref_doctype permission is checked too and
+		they had none on Test Worksheet.
+		"""
 		for name in TestReportFilters.REPORTS:
 			roles = frappe.get_all(
 				"Has Role", filters={"parent": name, "parenttype": "Report"}, pluck="role"
 			)
-			role = "Lab Manager" if "Lab Manager" in roles else roles[0]
-			email = self.user_with(role, f"{role.lower().replace(' ', '.')}@example.com")
+			self.assertTrue(roles, f"{name} names no roles")
 
-			with self.subTest(report=name, role=role):
-				frappe.set_user(email)
-				try:
-					rows_of(name)
-				except frappe.PermissionError as exc:
-					self.fail(f"{role} is named on {name} but cannot open it: {exc}")
-				finally:
-					frappe.set_user("Administrator")
+			for role in roles:
+				email = self.user_with(role, f"{role.lower().replace(' ', '.')}@example.com")
+				with self.subTest(report=name, role=role):
+					frappe.set_user(email)
+					try:
+						rows_of(name)
+					except frappe.PermissionError as exc:
+						self.fail(f"{role} is named on {name} but cannot open it: {exc}")
+					finally:
+						frappe.set_user("Administrator")
 
 	def test_no_report_is_anchored_outside_this_app(self):
 		"""ref_doctype gates access, so anchoring on another app's doctype
@@ -353,3 +361,45 @@ class TestReportAccess(FrappeTestCase):
 			with self.subTest(report=name):
 				ref = frappe.db.get_value("Report", name, "ref_doctype")
 				self.assertIn(ref, ours, f"{name} is anchored on {ref}, outside Lab Management")
+
+
+class TestPermissionMatrix(FrappeTestCase):
+	"""Each role can reach what its job needs, and nothing beyond it.
+
+	Read access is not a courtesy here: an Authorised Signatory who cannot
+	open the Test Method is signing for a calculation they cannot inspect,
+	and a Technical Reviewer who cannot open the sample cannot review.
+	"""
+
+	def perms(self, doctype, role):
+		rows = frappe.get_all(
+			"DocPerm", filters={"parent": doctype, "role": role},
+			fields=["read", "write", "create", "submit"],
+		)
+		return rows[0] if rows else None
+
+	def test_everyone_who_touches_a_worksheet_can_see_its_context(self):
+		for role in ("Lab Technician", "Technical Reviewer", "Authorised Signatory", "Lab Coordinator"):
+			for doctype in ("Laboratory Job", "Laboratory Sample", "Test Method"):
+				with self.subTest(role=role, doctype=doctype):
+					perm = self.perms(doctype, role)
+					self.assertTrue(perm and perm.read, f"{role} cannot read {doctype}")
+
+	def test_only_a_signatory_or_manager_may_authorise(self):
+		"""Submit is what issues a certificate; it stays with two roles."""
+		for role in ("Lab Technician", "Technical Reviewer", "Lab Coordinator"):
+			with self.subTest(role=role):
+				perm = self.perms("Test Worksheet", role)
+				self.assertFalse(perm and perm.submit, f"{role} must not be able to authorise")
+
+		for role in ("Authorised Signatory", "Lab Manager"):
+			with self.subTest(role=role):
+				self.assertTrue(self.perms("Test Worksheet", role).submit)
+
+	def test_only_the_manager_owns_methods_and_settings(self):
+		for role in ("Lab Technician", "Technical Reviewer", "Authorised Signatory", "Lab Coordinator"):
+			with self.subTest(role=role):
+				method = self.perms("Test Method", role)
+				self.assertFalse(method.write, f"{role} must not edit test methods")
+				self.assertIsNone(self.perms("Laboratory Settings", role),
+								  f"{role} must not reach Laboratory Settings")

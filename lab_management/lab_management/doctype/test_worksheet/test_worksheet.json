@@ -405,6 +405,12 @@
    "share": 1,
    "submit": 1,
    "write": 1
+  },
+  {
+   "role": "Lab Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1
   }
  ],
  "sort_field": "modified",
