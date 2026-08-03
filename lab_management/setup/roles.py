@@ -29,6 +29,7 @@ def after_install():
 	seed_methods_if_never_seeded()
 	ensure_asset_calibration_field()
 	ensure_settings_defaults()
+	seed_provisional_specification()
 
 
 def after_migrate():
@@ -38,6 +39,15 @@ def after_migrate():
 	seed_methods_if_never_seeded()
 	ensure_asset_calibration_field()
 	ensure_settings_defaults()
+	seed_provisional_specification()
+
+
+def seed_provisional_specification():
+	"""Starting limits, seeded once as ordinary editable data."""
+	from lab_management.setup.specifications import seed_provisional_specification as seed
+
+	if frappe.db.exists("DocType", "Specification"):
+		seed()
 
 
 def ensure_settings_defaults():

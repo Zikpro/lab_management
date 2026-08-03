@@ -1,0 +1,138 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-08-03 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "module": "Lab Management",
+ "name": "Specification",
+ "owner": "Administrator",
+ "links": [],
+ "autoname": "field:specification_name",
+ "modified": "2026-08-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "title_field": "specification_name",
+ "track_changes": 1,
+ "field_order": [
+  "specification_name",
+  "standard",
+  "column_break_spec",
+  "status",
+  "confirmed_by",
+  "confirmed_on",
+  "limits_section",
+  "provisional_warning",
+  "limits",
+  "notes_section",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "specification_name",
+   "fieldtype": "Data",
+   "label": "Specification",
+   "reqd": 1,
+   "unique": 1,
+   "description": "What governs the job, e.g. \"Road Works \u2014 Base Course\"."
+  },
+  {
+   "fieldname": "standard",
+   "fieldtype": "Data",
+   "label": "Issued Under",
+   "description": "The contract, authority or standard this comes from."
+  },
+  {
+   "fieldname": "column_break_spec",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "options": "Provisional\nConfirmed\nSuperseded",
+   "default": "Provisional",
+   "reqd": 1,
+   "label": "Status",
+   "in_standard_filter": 1,
+   "description": "Provisional limits calculate and display but are never printed as a pass or fail on a certificate."
+  },
+  {
+   "fieldname": "confirmed_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Confirmed By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "Confirmed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "limits_section",
+   "fieldtype": "Section Break",
+   "label": "Limits"
+  },
+  {
+   "fieldname": "provisional_warning",
+   "fieldtype": "HTML",
+   "label": "Provisional Warning"
+  },
+  {
+   "fieldname": "limits",
+   "fieldtype": "Table",
+   "options": "Specification Limit",
+   "label": "Limits"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text Editor",
+   "label": "Notes"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Lab Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Authorised Signatory",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Technical Reviewer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Lab Coordinator",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Lab Technician",
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ]
+}

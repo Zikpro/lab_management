@@ -1,0 +1,96 @@
+{
+ "actions": [],
+ "creation": "2026-08-03 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "module": "Lab Management",
+ "name": "Specification Limit",
+ "owner": "Administrator",
+ "links": [],
+ "permissions": [],
+ "modified": "2026-08-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "field_order": [
+  "test_method",
+  "output_code",
+  "column_break_lim",
+  "operator",
+  "min_value",
+  "max_value",
+  "remarks_break",
+  "remark_on_pass",
+  "remark_on_fail",
+  "source"
+ ],
+ "fields": [
+  {
+   "fieldname": "test_method",
+   "fieldtype": "Link",
+   "options": "Test Method",
+   "label": "Test",
+   "in_list_view": 1,
+   "reqd": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "output_code",
+   "fieldtype": "Data",
+   "label": "Result Code",
+   "in_list_view": 1,
+   "reqd": 1,
+   "columns": 1,
+   "description": "Which reported result this limit applies to, e.g. acv_avg."
+  },
+  {
+   "fieldname": "column_break_lim",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "operator",
+   "fieldtype": "Select",
+   "options": "<=\n>=\nbetween",
+   "label": "Operator",
+   "in_list_view": 1,
+   "reqd": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "min_value",
+   "fieldtype": "Float",
+   "label": "Minimum",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "max_value",
+   "fieldtype": "Float",
+   "label": "Maximum",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "remarks_break",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remark_on_pass",
+   "fieldtype": "Data",
+   "label": "Remark on Pass",
+   "default": "Comply"
+  },
+  {
+   "fieldname": "remark_on_fail",
+   "fieldtype": "Data",
+   "label": "Remark on Fail",
+   "default": "Does not comply"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Small Text",
+   "label": "Basis",
+   "description": "Where this limit comes from -- the clause, contract or standard. A limit with no basis is a guess."
+  }
+ ]
+}

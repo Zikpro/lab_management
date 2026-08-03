@@ -160,6 +160,22 @@ class TestWorksheet(Document):
 				test[row.input_code] = row.value
 		return specimen, test
 
+	def governing_rules(self, method):
+		"""The limits this worksheet is judged against.
+
+		The specification on the job wins over the method's own acceptance
+		rows. The same test is acceptable for a sub-base and not for a wearing
+		course, so the job's specification is the more specific answer and the
+		method's limits are only a fallback for a laboratory that has not set
+		one up.
+		"""
+		if not self.specification:
+			return method.acceptance
+
+		spec = frappe.get_cached_doc("Specification", self.specification)
+		rules = spec.acceptance_rules(self.test_method)
+		return rules or method.acceptance
+
 	def calculate(self):
 		method = self.get_method()
 		specimen, test = self.collect_readings()
@@ -177,6 +193,7 @@ class TestWorksheet(Document):
 			test,
 			default_precision=self.settings().default_rounding_precision or 2,
 			skip_incomplete=True,
+			acceptance_rules=self.governing_rules(method),
 		)
 
 		labels = {r.output_code: (r.label, r.unit) for r in method.formulas}
@@ -423,6 +440,19 @@ class TestWorksheet(Document):
 		entry.cancel()
 
 	# ------------------------------------------------------------ certificate
+
+	def verdict_is_printable(self):
+		"""Whether this worksheet's verdict may appear on a certificate.
+
+		A limit nobody has checked is a guess, and a guess reaching a client as
+		"Complies" is the laboratory putting its name to something it never
+		verified. So a provisional specification computes and displays a
+		verdict internally, and prints nothing. Limits that came with the
+		method itself are the laboratory's own and print normally.
+		"""
+		if not self.specification:
+			return True
+		return frappe.db.get_value("Specification", self.specification, "status") == "Confirmed"
 
 	def certificate_layout(self):
 		"""The results as the certificate prints them: determinations down the

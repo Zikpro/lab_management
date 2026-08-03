@@ -282,11 +282,15 @@ def _round(value, places):
 
 
 def evaluate_method(method, specimen_readings, test_readings=None, default_precision=2,
-					skip_incomplete=False):
+					skip_incomplete=False, acceptance_rules=None):
 	"""Run a Test Method over a worksheet's readings.
 
 	``specimen_readings``  {specimen_index: {input_code: value}}
 	``test_readings``      {input_code: value} for whole-test inputs
+	``acceptance_rules``   judge against these instead of the method's own. The
+	                       specification governing a job is more specific than
+	                       the method: the same result passes for a sub-base
+	                       and fails for a wearing course.
 	``skip_incomplete``    leave out any calculation whose readings are not all
 	                       present, instead of refusing. A technician fills a
 	                       worksheet over the course of a test and must be able
@@ -361,14 +365,16 @@ def evaluate_method(method, specimen_readings, test_readings=None, default_preci
 	return {
 		"per_specimen": per_specimen,
 		"per_test": per_test,
-		"verdicts": evaluate_acceptance(method, per_specimen, per_test),
+		"verdicts": evaluate_acceptance(
+			method, per_specimen, per_test, rules=acceptance_rules
+		),
 	}
 
 
-def evaluate_acceptance(method, per_specimen, per_test):
-	"""Compare reported results against the method's limits."""
+def evaluate_acceptance(method, per_specimen, per_test, rules=None):
+	"""Compare reported results against the limits that govern them."""
 	verdicts = []
-	for rule in method.acceptance:
+	for rule in (rules if rules is not None else method.acceptance):
 		value = per_test.get(rule.output_code)
 		if value is None:
 			for i in sorted(per_specimen):

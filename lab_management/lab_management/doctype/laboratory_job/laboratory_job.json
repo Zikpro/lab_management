@@ -11,6 +11,7 @@
   "customer",
   "project",
   "customer_po",
+  "specification",
   "column_break_job",
   "date_received",
   "required_by",
@@ -64,6 +65,13 @@
    "fieldtype": "Data",
    "label": "Client Reference / PO",
    "depends_on": "eval:!doc.is_internal"
+  },
+  {
+   "fieldname": "specification",
+   "fieldtype": "Link",
+   "options": "Specification",
+   "label": "Specification",
+   "description": "The limits this job's results are judged against."
   },
   {
    "fieldname": "column_break_job",

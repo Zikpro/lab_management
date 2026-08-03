@@ -95,8 +95,12 @@
 		</tbody>
 	</table>
 
-	{%- if doc.overall_verdict %}
+	{%- if doc.overall_verdict and doc.verdict_is_printable() %}
 	<div class="lm-verdict">Result: <strong>{{ doc.overall_verdict }}</strong></div>
+	{%- elif doc.overall_verdict %}
+	<div class="lm-verdict lm-unassessed">
+		Reported without assessment: the limits for this job have not been confirmed.
+	</div>
 	{%- endif %}
 
 	{%- if doc.remarks %}
@@ -177,6 +181,7 @@
 	tr.lm-result td { font-weight: 700; border-top: 1px solid #000; border-bottom: none; }
 
 	.lm-verdict { margin: 10px 0 4px; font-size: 10.5pt; }
+	.lm-unassessed { font-size: 9pt; font-style: italic; color: #333; }
 	.lm-remarks { margin-bottom: 6px; }
 	.lm-remarks span { font-weight: 600; }
 	.lm-apparatus { font-size: 8.5pt; color: #333; margin-bottom: 6px; }
