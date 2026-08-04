@@ -60,9 +60,10 @@ class TestInternalCharge(FrappeTestCase):
 		self.settings.save(ignore_permissions=True)
 
 	def make_internal_worksheet(self):
-		project = frappe.get_all("Project", limit=1)
+		company = getattr(self, "company", None) or (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		project = project[0].name if project else frappe.get_doc(
-			{"doctype": "Project", "project_name": "Lab Charge Project"}
+			{"doctype": "Project", "project_name": "Lab Charge Project", "company": company}
 		).insert(ignore_permissions=True).name
 
 		job = frappe.get_doc({
@@ -174,7 +175,7 @@ class TestCalibrationAlert(FrappeTestCase):
 			self.skipTest("no fixed-asset Item to build a test Asset from")
 		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
 		asset = frappe.get_doc({
-			"doctype": "Asset", "asset_name": "Alert Test Balance",
+			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Alert Test Balance",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
 			"available_for_use_date": nowdate(), "purchase_date": nowdate(),
 			"gross_purchase_amount": 1000, "net_purchase_amount": 1000,

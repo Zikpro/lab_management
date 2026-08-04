@@ -163,9 +163,10 @@ class TestBilling(FrappeTestCase):
 		self.assertRaises(frappe.ValidationError, create_sales_invoice, job.name)
 
 	def test_internal_work_is_never_invoiced(self):
-		project = frappe.get_all("Project", limit=1)
+		company = getattr(self, "company", None) or (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		project = project[0].name if project else frappe.get_doc(
-			{"doctype": "Project", "project_name": "Billing Guard Project"}
+			{"doctype": "Project", "project_name": "Billing Guard Project", "company": company}
 		).insert(ignore_permissions=True).name
 
 		job = frappe.get_doc({
@@ -201,9 +202,10 @@ class TestBilling(FrappeTestCase):
 		self.assertIn("no price found", str(ctx.exception).lower())
 
 	def test_the_invoice_carries_the_job_and_project(self):
-		project = frappe.get_all("Project", limit=1)
+		company = getattr(self, "company", None) or (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		project = project[0].name if project else frappe.get_doc(
-			{"doctype": "Project", "project_name": "Billing Link Project"}
+			{"doctype": "Project", "project_name": "Billing Link Project", "company": company}
 		).insert(ignore_permissions=True).name
 
 		job = self.make_job(project=project)

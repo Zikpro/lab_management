@@ -359,7 +359,7 @@ class TestWorksheetFlow(FrappeTestCase):
 
 		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
 		return frappe.get_doc({
-			"doctype": "Asset", "asset_name": asset_name,
+			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": asset_name,
 			"item_code": item.name, "asset_category": item.asset_category,
 			"company": company, "available_for_use_date": nowdate(),
 			"purchase_date": nowdate(), "gross_purchase_amount": 1000, "net_purchase_amount": 1000,

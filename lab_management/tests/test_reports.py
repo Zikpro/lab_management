@@ -147,7 +147,7 @@ class TestOperationalReports(FrappeTestCase):
 
 		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
 		asset = frappe.get_doc({
-			"doctype": "Asset", "asset_name": "Report Test Sieve",
+			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Report Test Sieve",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
 			"available_for_use_date": nowdate(), "purchase_date": nowdate(),
 			"gross_purchase_amount": 500, "net_purchase_amount": 500,
@@ -187,7 +187,7 @@ class TestOperationalReports(FrappeTestCase):
 
 		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
 		asset = frappe.get_doc({
-			"doctype": "Asset", "asset_name": "Report Test Balance",
+			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Report Test Balance",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
 			"available_for_use_date": nowdate(), "purchase_date": nowdate(),
 			"gross_purchase_amount": 500, "net_purchase_amount": 500,
@@ -220,7 +220,7 @@ class TestOperationalReports(FrappeTestCase):
 
 		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
 		asset = frappe.get_doc({
-			"doctype": "Asset", "asset_name": "Unused Company Vehicle",
+			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Unused Company Vehicle",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
 			"available_for_use_date": nowdate(), "purchase_date": nowdate(),
 			"gross_purchase_amount": 500, "net_purchase_amount": 500,

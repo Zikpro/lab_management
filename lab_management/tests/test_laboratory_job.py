@@ -26,13 +26,20 @@ class TestLaboratoryJob(FrappeTestCase):
 		self.assertRaises(frappe.ValidationError, doc.insert)
 
 	def test_internal_work_with_a_project_saves(self):
-		project = frappe.get_all("Project", limit=1)
+		# The project has to belong to the company the job posts against, or
+		# ERPNext refuses it. Picking the first project on the site is fine on a
+		# single-company bench and wrong everywhere else.
+		company = (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		if not project:
-			project = [frappe.get_doc({"doctype": "Project", "project_name": "Test Lab Project"})
-					   .insert(ignore_permissions=True)]
-			project_name = project[0].name
-		else:
-			project_name = project[0].name
+			project = [
+				frappe.get_doc({
+					"doctype": "Project",
+					"project_name": "Test Lab Project",
+					"company": company,
+				}).insert(ignore_permissions=True)
+			]
+		project_name = project[0].name
 
 		doc = frappe.get_doc({
 			"doctype": "Laboratory Job", "is_internal": 1, "project": project_name,
