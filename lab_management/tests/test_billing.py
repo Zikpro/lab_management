@@ -202,11 +202,21 @@ class TestBilling(FrappeTestCase):
 		self.assertIn("no price found", str(ctx.exception).lower())
 
 	def test_the_invoice_carries_the_job_and_project(self):
-		company = getattr(self, "company", None) or (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
-		project = frappe.get_all("Project", filters={"company": company}, limit=1)
-		project = project[0].name if project else frappe.get_doc(
-			{"doctype": "Project", "project_name": "Billing Link Project", "company": company}
-		).insert(ignore_permissions=True).name
+		# The project has to belong to the SAME customer the job does. Any
+		# project of the right company is not enough: ERPNext refuses a Sales
+		# Invoice whose project belongs to somebody else --
+		# "Customer UNOPS does not belong to project PROJ-1406" -- and the test
+		# died on a real rule while trying to assert something unrelated.
+		company = getattr(self, "company", None) or (
+			frappe.defaults.get_defaults().get("company")
+			or frappe.db.get_value("Company", {}, "name")
+		)
+		project = frappe.get_doc({
+			"doctype": "Project",
+			"project_name": f"Billing Link {frappe.generate_hash(length=6)}",
+			"company": company,
+			"customer": self.customer,
+		}).insert(ignore_permissions=True).name
 
 		job = self.make_job(project=project)
 		self.certified_worksheet(job)
