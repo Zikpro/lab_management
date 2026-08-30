@@ -5,3 +5,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 lab_management.patches.v1_0.reload_doctypes
 lab_management.patches.v1_0.reapply_docperms
+lab_management.patches.v1_0.build_the_lab_sidebar

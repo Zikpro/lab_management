@@ -346,3 +346,101 @@ def seed_methods_if_never_seeded():
 		frappe.db.commit()
 		print(f"Lab Management: seeded {len(created)} test methods")
 	return created
+
+
+def sync_workspace_sidebar():
+	"""Give the desk sidebar the whole module, from the workspace it already has.
+
+	The sidebar is a SEPARATE record from the workspace, and this app never
+	built one — so it was whatever Frappe happened to leave behind. On the
+	development bench that was four items; on the client's site it was one, the
+	bare "Home". Every form and all six reports were unreachable from the
+	sidebar of the module they belong to, while the workspace listed them
+	correctly all along. Two navigations for one app, and the incomplete one is
+	the one a user stands in.
+
+	Derived from the workspace's own links rather than a second hand-written
+	list. Construction Management keeps two and they have to be edited in step;
+	one definition cannot disagree with itself. A Card Break becomes a section
+	heading, a Link becomes a link, and anything the site does not actually have
+	is skipped so no dead entry is drawn.
+
+	Rewritten here rather than shipped as a fixture because Workspace Sidebar
+	sync only CREATES: editing a shipped JSON changes nothing where the record
+	already exists. Idempotent — identical content is left alone so migrate does
+	not churn the record.
+	"""
+	name = "Lab Management"
+
+	workspace = frappe.get_doc("Workspace", name) if frappe.db.exists("Workspace", name) else None
+	if not workspace:
+		return
+
+	if not frappe.db.exists("Workspace Sidebar", name):
+		frappe.get_doc({
+			"doctype": "Workspace Sidebar",
+			"title": name,
+			"module": "Lab Management",
+			"app": "lab_management",
+			"standard": 1,
+		}).insert(ignore_permissions=True)
+
+	doc = frappe.get_doc("Workspace Sidebar", name)
+
+	# Frappe keeps only the sidebars whose app matches the current one. Shipped
+	# with app unset, this was filtered out entirely and the desk fell back to a
+	# derived list -- which is why a list view and the workspace disagreed.
+	if doc.app != "lab_management":
+		doc.app = "lab_management"
+		doc.save(ignore_permissions=True)
+		doc.reload()
+
+	wanted = [("Link", name, "Workspace", name, "home")]
+	for link in workspace.links:
+		if link.type == "Card Break":
+			wanted.append(("Section Break", link.label, None, None, None))
+			continue
+		if not link.link_to:
+			continue
+		target = "DocType" if link.link_type == "DocType" else link.link_type
+		if not frappe.db.exists(target, link.link_to):
+			continue
+		wanted.append(("Link", link.label, link.link_type, link.link_to, None))
+
+	current = [(r.type, r.label, r.link_type, r.link_to) for r in doc.items]
+	if current == [(t, l, lt, to) for t, l, lt, to, _i in wanted]:
+		return
+
+	doc.set("items", [])
+	in_group = False
+	for row_type, label, link_type, link_to, icon in wanted:
+		row = {"type": row_type, "label": label, "link_type": link_type,
+		       "link_to": link_to, "icon": icon}
+		if row_type == "Section Break":
+			# Section Break alone renders nothing; indent is what makes the desk
+			# draw it as a group header.
+			row.update({"indent": 1, "collapsible": 1, "keep_closed": 1, "show_arrow": 1})
+			in_group = True
+		elif in_group:
+			row["child"] = 1
+		doc.append("items", row)
+
+	doc.save(ignore_permissions=True)
+	frappe.clear_cache()
+
+
+def remove_orphan_sidebars():
+	"""Delete sidebar records for this module that are not the canonical one.
+
+	The trap Construction Management documents: a site can carry two Workspace
+	Sidebar records for one module, and the desk may resolve to the stale one --
+	which holds nothing but Home, so every doctype looks missing while the real
+	record is complete.
+	"""
+	for row in frappe.get_all(
+		"Workspace Sidebar", filters={"module": "Lab Management"}, fields=["name", "app"]
+	):
+		if row.name == "Lab Management":
+			continue
+		frappe.delete_doc("Workspace Sidebar", row.name, force=True, ignore_permissions=True)
+		print(f"removed orphan sidebar {row.name!r}")

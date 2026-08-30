@@ -31,7 +31,7 @@ lab_management.EntryPanel = class EntryPanel {
 		}
 
 		const layout = this.build_layout();
-		this.wrapper.html(this.html(layout));
+		this.wrapper.html(this.html(layout) + (this.frm.doc.docstatus ? "" : this.hint_html()));
 		this.bind(layout);
 	}
 
@@ -174,11 +174,94 @@ lab_management.EntryPanel = class EntryPanel {
 		)}</span>`;
 	}
 
+	hint_html() {
+		// Discoverability. Paste works whether or not this line is here, and
+		// without it nobody finds out -- the panel looks like a form, and
+		// nobody tries pasting a block into a form.
+		return `<div class="text-muted" style="font-size:11px;padding:6px 0 0">
+			${__("Tip: copy a block of readings from your spreadsheet and paste it into any cell — it fills across the specimens and down the determinations.")}
+		</div>`;
+	}
+
 	fmt(value) {
 		return value === null || value === undefined ? "—" : value;
 	}
 
+	/**
+	 * Paste a block of readings straight in from a spreadsheet.
+	 *
+	 * A technician does not read forty determinations off a screen and type
+	 * them one at a time. The instrument writes a file, the file opens in
+	 * Excel, and the block gets copied. Typing it again is where the
+	 * transcription errors come from, and it is the slowest part of the day.
+	 *
+	 * Frappe's Data Import is the wrong tool here: it creates DOCUMENTS, and
+	 * these rows already exist -- the method decided how many determinations
+	 * and how many specimens before the technician touched anything. There is
+	 * nothing to import, only values to place.
+	 *
+	 * So paste lands in the panel, in the orientation already on screen:
+	 * tab-separated columns go across the specimens, newlines go down the
+	 * determinations, starting at whichever cell has focus. Values are written
+	 * through the same model call as typing, so the formula, the acceptance
+	 * criteria and the has_value rule all behave identically. Nothing is
+	 * accepted that typing would not accept.
+	 */
+	paste_block(start_input, text) {
+		const grid = [];
+		this.wrapper.find("tr").each(function () {
+			const row = $(this).find(".lm-input").toArray();
+			if (row.length) grid.push(row);
+		});
+
+		let origin = null;
+		grid.forEach((row, r) => {
+			const c = row.indexOf(start_input);
+			if (c !== -1) origin = [r, c];
+		});
+		if (!origin) return 0;
+
+		const block = text
+			.replace(/\r/g, "")
+			.split("\n")
+			.filter((line, i, all) => line !== "" || i < all.length - 1)
+			.map((line) => line.split("\t"));
+
+		let placed = 0;
+		block.forEach((cells, dr) => {
+			cells.forEach((raw, dc) => {
+				const target = (grid[origin[0] + dr] || [])[origin[1] + dc];
+				if (!target) return;
+				const value = (raw || "").trim();
+				// A blank cell in the pasted block is left alone rather than
+				// wiping a reading somebody has already entered.
+				if (value === "") return;
+				$(target).val(value).trigger("change");
+				placed += 1;
+			});
+		});
+		return placed;
+	}
+
 	bind() {
+		this.wrapper.find(".lm-input").on("paste", (event) => {
+			const clipboard = (event.originalEvent || event).clipboardData;
+			if (!clipboard) return;
+			const text = clipboard.getData("text/plain") || "";
+			// One value pasted into one cell is an ordinary paste; let the
+			// browser do it.
+			if (!text.includes("\t") && !text.includes("\n")) return;
+
+			event.preventDefault();
+			const placed = this.paste_block(event.currentTarget, text);
+			if (placed) {
+				frappe.show_alert({
+					message: __("{0} readings pasted", [placed]),
+					indicator: "green",
+				});
+			}
+		});
+
 		this.wrapper.find(".lm-input").on("change", (event) => {
 			const el = $(event.currentTarget);
 			const raw = el.val();
