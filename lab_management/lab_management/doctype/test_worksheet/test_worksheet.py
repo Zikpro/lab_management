@@ -244,14 +244,20 @@ class TestWorksheet(Document):
 				if code not in reported:
 					continue
 				label, unit = labels.get(code, (code, None))
-				rows.append({"specimen_index": index, "output_code": code, "label": label,
+				rows.append({"specimen_index": index,
+				             "specimen_display": str(index),
+				             "output_code": code, "label": label,
 							 "unit": unit, "value": value})
 
 		for code, value in result["per_test"].items():
 			if code not in reported:
 				continue
 			label, unit = labels.get(code, (code, None))
-			rows.append({"specimen_index": 0, "output_code": code, "label": label,
+			# 0 is not a specimen -- it is the result for the whole test, and a
+			# grid showing "0" invited exactly the wrong reading.
+			rows.append({"specimen_index": 0,
+			             "specimen_display": _("Whole test"),
+			             "output_code": code, "label": label,
 						 "unit": unit, "value": value,
 						 "verdict": verdicts.get(code, {}).get("remark")})
 

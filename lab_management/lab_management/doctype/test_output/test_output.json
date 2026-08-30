@@ -6,6 +6,7 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "specimen_display",
   "specimen_index",
   "output_code",
   "label",
@@ -16,10 +17,19 @@
  ],
  "fields": [
   {
+   "fieldname": "specimen_display",
+   "fieldtype": "Data",
+   "label": "Specimen",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Which specimen this result belongs to. A result calculated across the whole test \u2014 an average, for instance \u2014 says so rather than showing a specimen number it does not have."
+  },
+  {
    "fieldname": "specimen_index",
    "fieldtype": "Int",
-   "label": "No.",
-   "in_list_view": 1,
+   "label": "Specimen No.",
+   "in_list_view": 0,
    "columns": 1,
    "read_only": 1,
    "description": "Zero means the value covers the whole test rather than one specimen."
