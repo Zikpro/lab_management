@@ -142,6 +142,22 @@ class TestWorksheet(Document):
 				}
 			)
 
+		# Anything supplied that the method does not declare is being dropped
+		# here. Say so. Typing cannot produce such a row -- the panel only draws
+		# cells the method asked for -- but an import, an API call or a mapped
+		# document can, and dropping it in silence is how a worksheet ends up
+		# computing an average from half its specimens and looking finished.
+		discarded = sorted(
+			f"{code} (specimen {index})" if index else code
+			for (index, code) in existing
+			if (index, code) not in {(i, c) for i, c, _l, _u in wanted}
+		)
+		if discarded:
+			frappe.msgprint(
+				_("These readings are not part of {0} and were not kept: {1}").format(
+					frappe.bold(method.test_name), ", ".join(discarded[:8])),
+				title=_("Readings discarded"), indicator="orange")
+
 		self.set("readings", rebuilt)
 
 	@staticmethod
@@ -566,3 +582,167 @@ def get_entry_layout(worksheet):
 			for r in doc.outputs
 		],
 	}
+
+
+# ---------------------------------------------------------------------------
+# Reading templates and uploads.
+#
+# The client asked for "an uploader for each method". The uploader is one piece
+# of code; it is the TEMPLATE that is per method, and it is DERIVED from the
+# method rather than written by hand. A method already declares its inputs,
+# their codes, their units and whether they are taken per specimen or per test
+# -- which is precisely, and exactly, what a template needs. Hand-writing
+# twenty-three of them means the twenty-fourth method ships without one, and
+# every method that later gains an input keeps a template that is quietly wrong.
+#
+# Why not Frappe's Data Import: prepare_readings() rebuilds the readings table
+# from the method on every save, keeping only rows whose (specimen_index,
+# input_code) the method declares. Anything else is dropped in silence. Proven
+# on this bench: four imported rows, two kept, two discarded with no error, and
+# the worksheet then computed an average from one specimen of two and saved it
+# without complaint. An import path for a laboratory has to be louder than that.
+# ---------------------------------------------------------------------------
+
+TEMPLATE_NOTE = "Do not edit this row"
+
+
+def _template_grid(doc, method):
+	"""The rows and columns of this method's template, labels and codes both."""
+	per_specimen = [r for r in method.inputs if r.scope == "Per Specimen"]
+	per_test = [r for r in method.inputs if r.scope != "Per Specimen"]
+	count = max(1, int(doc.specimen_count or 1))
+	return per_specimen, per_test, count
+
+
+@frappe.whitelist()
+def reading_template(worksheet):
+	"""A CSV laid out exactly like the sheet on screen, for this method.
+
+	Determinations down, specimens across. The technician sees labels and units;
+	the codes travel in a header row marked "Do not edit this row", so a file
+	that comes back can be matched to determinations without asking anybody to
+	learn that the mass of the original specimen is called m1.
+	"""
+	doc = frappe.get_doc("Test Worksheet", worksheet)
+	doc.check_permission("read")
+	method = doc.get_method()
+	per_specimen, per_test, count = _template_grid(doc, method)
+
+	if not method.inputs:
+		frappe.throw(_("{0} declares no readings, so there is nothing to fill in.")
+		             .format(method.test_name), title=_("Nothing to template"))
+
+	rows = [
+		[f"# {method.test_name} ({method.standard or _('no standard')}) — {doc.name}"],
+		[f"# {_('Fill the value columns only. Leave a cell empty for a reading not taken.')}"],
+		[TEMPLATE_NOTE, "code"] + [f"specimen_{i}" for i in range(1, count + 1)],
+		[_("Determination"), _("Unit")] + [f"{_('Specimen')} {i}" for i in range(1, count + 1)],
+	]
+	for r in per_specimen:
+		rows.append([r.label or r.input_code, r.unit or ""] + [""] * count)
+	for r in per_test:
+		# One value for the whole test, so it occupies the first column only.
+		rows.append([r.label or r.input_code, r.unit or ""] + [""] + ["—"] * (count - 1))
+
+	# The code row has to line up with the label rows underneath it.
+	codes = [r.input_code for r in per_specimen] + [r.input_code for r in per_test]
+	for offset, code in enumerate(codes):
+		rows[4 + offset][1] = code
+
+	import csv
+	import io
+
+	buffer = io.StringIO()
+	csv.writer(buffer).writerows(rows)
+	return {"filename": f"{doc.name}_readings.csv", "csv": buffer.getvalue()}
+
+
+@frappe.whitelist()
+def upload_readings(worksheet, content):
+	"""Place the values from a filled template onto this worksheet.
+
+	Refuses loudly and says which row is wrong. A laboratory would rather be
+	stopped than handed a result computed from a file it half understood.
+	"""
+	doc = frappe.get_doc("Test Worksheet", worksheet)
+	doc.check_permission("write")
+	if doc.docstatus:
+		frappe.throw(_("This worksheet has been submitted. Readings cannot be changed."),
+		             title=_("Already submitted"))
+
+	method = doc.get_method()
+	per_specimen, per_test, count = _template_grid(doc, method)
+	declared = {r.input_code: r for r in method.inputs}
+
+	import csv
+	import io
+
+	table = [row for row in csv.reader(io.StringIO(content))
+	         if row and not row[0].startswith("#")]
+	if not table:
+		frappe.throw(_("That file has no rows in it."), title=_("Empty file"))
+
+	header = table[0]
+	if header[0] != TEMPLATE_NOTE:
+		frappe.throw(
+			_("That file did not come from this worksheet's template — its first "
+			  "column should read {0}. Use Download Template, fill the value "
+			  "columns, and upload the same file.").format(frappe.bold(TEMPLATE_NOTE)),
+			title=_("Not a reading template"))
+
+	columns = len(header) - 2
+	if columns != count:
+		frappe.throw(
+			_("The file has {0} specimen column(s); this worksheet has {1}. Download "
+			  "the template again — the specimen count has changed since that file "
+			  "was made.").format(columns, count),
+			title=_("Specimen count does not match"))
+
+	placed, problems = 0, []
+	values = {}
+	for line, row in enumerate(table[2:], start=1):   # skip code row and label row
+		code = (row[1] if len(row) > 1 else "").strip()
+		if not code:
+			continue
+		if code not in declared:
+			problems.append(_("row {0}: {1} is not a reading this method takes")
+			                .format(line, frappe.bold(code)))
+			continue
+		per_spec = declared[code].scope == "Per Specimen"
+		for column in range(count):
+			raw = (row[2 + column] if len(row) > 2 + column else "").strip()
+			if raw in ("", "—", "-"):
+				continue
+			if not per_spec and column > 0:
+				problems.append(_("row {0}: {1} is taken once for the whole test, "
+				                  "but a value was given for specimen {2}")
+				                .format(line, frappe.bold(code), column + 1))
+				continue
+			try:
+				number = float(raw)
+			except ValueError:
+				problems.append(_("row {0}, specimen {1}: {2} is not a number")
+				                .format(line, column + 1, frappe.bold(raw)))
+				continue
+			values[(0 if not per_spec else column + 1, code)] = number
+
+	if problems:
+		frappe.throw(
+			_("Nothing was changed. This file has {0} problem(s):").format(len(problems))
+			+ "<br><br>" + "<br>".join(problems[:12]),
+			title=_("The file was not accepted"))
+
+	if not values:
+		frappe.throw(_("Every value column in that file is empty."),
+		             title=_("No readings to place"))
+
+	for reading in doc.readings:
+		key = (reading.specimen_index, reading.input_code)
+		if key in values:
+			reading.value = values[key]
+			reading.has_value = 1
+			placed += 1
+
+	doc.save()
+	frappe.db.commit()
+	return {"placed": placed, "worksheet": doc.name}

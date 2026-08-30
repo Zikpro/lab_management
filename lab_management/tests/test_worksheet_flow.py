@@ -420,3 +420,106 @@ class TestWorksheetFlow(FrappeTestCase):
 		self.assertIn(doc.certificate_no, html)
 		self.assertIn("Materials Technologist", html)
 		self.assertIn("29.45", html)
+
+
+class TestReadingTemplates(TestWorksheetFlow):
+	"""The uploader the client asked for, and the ways a file can be wrong.
+
+	The uploader is one piece of code; the TEMPLATE is per method and derived
+	from it, so a method added tomorrow has a correct template the moment it is
+	saved and a method that gains an input cannot keep a stale one.
+	"""
+
+	def template_for(self, doc):
+		from lab_management.lab_management.doctype.test_worksheet.test_worksheet import (
+			reading_template,
+		)
+
+		return reading_template(doc.name)["csv"]
+
+	def upload(self, doc, csv_text):
+		from lab_management.lab_management.doctype.test_worksheet.test_worksheet import (
+			upload_readings,
+		)
+
+		return upload_readings(doc.name, csv_text)
+
+	def filled(self, csv_text, m1="3400,3400", m2="800,812"):
+		lines = []
+		for line in csv_text.splitlines():
+			if line.startswith("Mass of original"):
+				lines.append(f"Mass of original test specimen,m1,{m1}")
+			elif line.startswith("Mass passing"):
+				lines.append(f"Mass passing 2.36 mm sieve,m2,{m2}")
+			else:
+				lines.append(line)
+		return "\n".join(lines)
+
+	def test_the_template_is_built_from_the_method(self):
+		doc = self.make_worksheet().insert()
+		csv_text = self.template_for(doc)
+
+		# a column per specimen, a row per determination, codes carried along
+		self.assertIn("specimen_1", csv_text)
+		self.assertIn("specimen_2", csv_text)
+		for code in ("m1", "m2"):
+			self.assertIn(code, csv_text)
+		# and the technician reads labels, not codes
+		self.assertIn("Mass of original test specimen", csv_text)
+
+	def test_a_filled_template_places_readings_and_calculates(self):
+		doc = self.make_worksheet().insert()
+		result = self.upload(doc, self.filled(self.template_for(doc)))
+		self.assertEqual(result["placed"], 4)
+
+		doc.reload()
+		self.assertEqual(
+			{(r.input_code, r.specimen_index): r.value for r in doc.readings},
+			{("m1", 1): 3400.0, ("m1", 2): 3400.0, ("m2", 1): 800.0, ("m2", 2): 812.0},
+		)
+		# the formula ran, exactly as it does when the values are typed
+		average = [o for o in doc.outputs if o.output_code == "acv_avg"][0]
+		self.assertAlmostEqual(average.value, 23.71, places=1)
+
+	def test_a_bad_file_changes_nothing_and_says_why(self):
+		"""Refusals are the point.
+
+		Frappe's own Data Import drops a row whose code the method does not
+		declare and says nothing, which is how a worksheet ends up computing an
+		average from one specimen of two and looking finished. Every refusal
+		here has to name the row it is refusing.
+		"""
+		doc = self.make_worksheet().insert()
+		self.upload(doc, self.filled(self.template_for(doc)))
+		doc.reload()
+		before = {(r.input_code, r.specimen_index): r.value for r in doc.readings}
+
+		template = self.template_for(doc)
+		cases = {
+			"banana": self.filled(template, m2="800,banana"),
+			"mass_2": template.replace(
+				"Mass passing 2.36 mm sieve,m2,,", "Mass passing 2.36 mm sieve,mass_2,,900,910"
+			),
+			"Do not edit this row": "name,value\nfoo,1\n",
+		}
+		for expected_in_message, text in cases.items():
+			with self.assertRaises(frappe.ValidationError) as caught:
+				self.upload(doc, text)
+			self.assertIn(expected_in_message, frappe.utils.strip_html(str(caught.exception)))
+
+		doc.reload()
+		self.assertEqual(
+			before,
+			{(r.input_code, r.specimen_index): r.value for r in doc.readings},
+			"a refused file must leave the worksheet exactly as it was",
+		)
+
+	def test_a_submitted_worksheet_refuses_an_upload(self):
+		doc = self.make_worksheet().insert()
+		self.upload(doc, self.filled(self.template_for(doc)))
+		doc.reload()
+		template = self.template_for(doc)
+		doc.submit()
+
+		with self.assertRaises(frappe.ValidationError):
+			self.upload(doc, self.filled(template, m1="3500,3500"))

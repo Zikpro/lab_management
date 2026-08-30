@@ -30,6 +30,58 @@ frappe.ui.form.on("Test Worksheet", {
 		// Showing both invites someone to edit the same number in two places.
 		frm.toggle_display("readings", false);
 
+		// The client asked for an uploader per method. The uploader is one
+		// button; the TEMPLATE is per method, and the method generates it, so a
+		// method added tomorrow has a correct template the moment it is saved.
+		if (!frm.is_new() && !frm.doc.docstatus && frm.doc.test_method) {
+			frm.add_custom_button(__("Download Template"), () => {
+				frappe.call({
+					method: "lab_management.lab_management.doctype.test_worksheet.test_worksheet.reading_template",
+					args: { worksheet: frm.doc.name },
+					freeze: true,
+				}).then((r) => {
+					if (!r.message) return;
+					const blob = new Blob([r.message.csv], { type: "text/csv;charset=utf-8;" });
+					const link = document.createElement("a");
+					link.href = URL.createObjectURL(blob);
+					link.download = r.message.filename;
+					document.body.appendChild(link);
+					link.click();
+					link.remove();
+				});
+			}, __("Readings"));
+
+			frm.add_custom_button(__("Upload Readings"), () => {
+				new frappe.ui.FileUploader({
+					allow_multiple: false,
+					restrictions: { allowed_file_types: [".csv", "text/csv"] },
+					on_success: (file) => {
+						// Read the file in the browser: the values belong on THIS
+						// worksheet, so there is nothing to keep as an attachment.
+						fetch(file.file_url)
+							.then((res) => res.text())
+							.then((text) =>
+								frappe.call({
+									method: "lab_management.lab_management.doctype.test_worksheet.test_worksheet.upload_readings",
+									args: { worksheet: frm.doc.name, content: text },
+									freeze: true,
+									freeze_message: __("Placing readings…"),
+								})
+							)
+							.then((r) => {
+								if (r && r.message) {
+									frappe.show_alert({
+										message: __("{0} readings placed", [r.message.placed]),
+										indicator: "green",
+									});
+									frm.reload_doc();
+								}
+							});
+					},
+				});
+			}, __("Readings"));
+		}
+
 		if (frm.doc.docstatus === 1 && frm.doc.certificate_no) {
 			frm.dashboard.add_indicator(
 				__("Certificate {0}{1}", [
