@@ -33,6 +33,7 @@ lab_management.EntryPanel = class EntryPanel {
 		const layout = this.build_layout();
 		this.wrapper.html(this.html(layout) + (this.frm.doc.docstatus ? "" : this.hint_html()));
 		this.bind(layout);
+		this.draw_charts(layout);
 	}
 
 	/** Group the flat reading rows into determinations by specimen. */
@@ -150,7 +151,173 @@ lab_management.EntryPanel = class EntryPanel {
 						</tbody>
 					</table>
 				</div>
+				<div class="lm-charts"></div>
 			</div>`;
+	}
+
+	/**
+	 * Two pictures of the same numbers, drawn under the sheet.
+	 *
+	 * Asked for by the client, and deliberately kept to two. A laboratory looks
+	 * at a set of results and asks two questions before anything else: did the
+	 * specimens agree with each other, and how close did we come to the limit.
+	 * Everything else -- trends across jobs, control charts, comparisons
+	 * between technicians -- is a report, not a worksheet, and belongs
+	 * somewhere a person can choose the period.
+	 *
+	 * Both charts draw only when they would say something. A single specimen
+	 * has nothing to agree with, and a method with no acceptance criteria has
+	 * no limit to come close to.
+	 */
+	draw_charts(layout) {
+		const target = this.wrapper.find(".lm-charts").empty();
+		if (!target.length || typeof frappe.Chart === "undefined") return;
+
+		const limits = this.acceptance_by_code();
+		let drawn = 0;
+		drawn += this.chart_by_specimen(target, layout, limits) ? 1 : 0;
+		drawn += this.chart_against_limit(target, layout, limits) ? 1 : 0;
+		if (!drawn) target.remove();
+	}
+
+	/** Acceptance criteria, as the method froze them onto this worksheet. */
+	acceptance_by_code() {
+		let snapshot = {};
+		try {
+			snapshot = JSON.parse(this.frm.doc.method_snapshot || "{}");
+		} catch (e) {
+			return {};
+		}
+		const by_code = {};
+		(snapshot.acceptance || []).forEach((a) => {
+			by_code[a.output_code] = a;
+		});
+		return by_code;
+	}
+
+	/**
+	 * Did the specimens agree?
+	 *
+	 * One bar per specimen, with the mean drawn across them. A specimen sitting
+	 * away from the others is the thing a technician is meant to notice before
+	 * the result is reported, and on a table of numbers it is easy to miss.
+	 */
+	chart_by_specimen(target, layout, limits) {
+		const { specimens, outputs } = layout;
+		if (specimens.length < 2) return false;
+
+		const per_specimen = outputs.filter((o) =>
+			specimens.some((i) => this.numeric(o.cells[i]) !== null)
+		);
+		if (!per_specimen.length) return false;
+
+		const o = per_specimen[0];
+		const values = specimens.map((i) => this.numeric(o.cells[i]));
+		const present = values.filter((v) => v !== null);
+		if (present.length < 2) return false;
+
+		const mean = present.reduce((a, b) => a + b, 0) / present.length;
+		const datasets = [
+			{
+				name: o.label,
+				chartType: "bar",
+				values: values.map((v) => (v === null ? 0 : v)),
+			},
+			this.flat_line(__("Mean"), mean, specimens.length),
+		];
+		this.limit_lines(limits[o.code], specimens.length).forEach((d) => datasets.push(d));
+
+		const node = $('<div class="lm-chart"></div>').appendTo(target).get(0);
+		new frappe.Chart(node, {
+			title: __("{0} by specimen", [o.label]) + (o.unit ? ` (${o.unit})` : ""),
+			type: "axis-mixed",
+			height: 240,
+			animate: 0,
+			// bar, mean, then the limits -- the limits red, because that is the
+			// line the result is not supposed to cross.
+			colors: ["#4a6fa5", "#2e7d5b", "#c0392b", "#c0392b"],
+			axisOptions: { xIsSeries: 0 },
+			data: {
+				labels: specimens.map((i) => `${__("Specimen")} ${i}`),
+				datasets: datasets,
+			},
+		});
+		return true;
+	}
+
+	/**
+	 * How close did we come to failing?
+	 *
+	 * Reported results are drawn as a percentage of their own limit, with a
+	 * line at 100. Percentages because the outputs of one method rarely share a
+	 * unit -- a strength in megapascals and a moisture content in percent
+	 * cannot honestly share an axis -- and because "eighty per cent of the
+	 * limit" is the sentence a client actually asks for.
+	 */
+	chart_against_limit(target, layout, limits) {
+		const rows = [];
+		layout.outputs.forEach((o) => {
+			const a = limits[o.code];
+			const value = this.numeric(o.cells[0]);
+			if (!a || value === null) return;
+			const bound = a.operator === ">=" ? a.min_value : a.max_value;
+			if (!bound) return;
+			// Against a minimum, a bigger number is safer, so the ratio inverts:
+			// both charts then read the same way -- under 100 is inside the limit.
+			const used = a.operator === ">=" ? (bound / value) * 100 : (value / bound) * 100;
+			rows.push({ label: o.label, used: Math.round(used * 10) / 10 });
+		});
+		if (!rows.length) return false;
+
+		const node = $('<div class="lm-chart"></div>').appendTo(target).get(0);
+		new frappe.Chart(node, {
+			title: __("Result as a percentage of the limit"),
+			type: "axis-mixed",
+			height: 240,
+			animate: 0,
+			colors: [rows.some((r) => r.used > 100) ? "#c0392b" : "#2e7d5b", "#8d99a6"],
+			data: {
+				labels: rows.map((r) => r.label),
+				datasets: [
+					{ name: __("% of limit"), chartType: "bar", values: rows.map((r) => r.used) },
+					this.flat_line(__("Limit"), 100, rows.length),
+				],
+			},
+		});
+		return true;
+	}
+
+	/**
+	 * A limit drawn as a flat line rather than a marker.
+	 *
+	 * frappe-charts scales the y-axis from the DATASETS alone and clips a
+	 * yMarker that falls outside it -- silently. A result at 78% of its limit
+	 * gave an axis topping out at 80, so the limit line at 100 was drawn off
+	 * the top of the chart and simply never appeared. Verified in a browser:
+	 * the marker produced no text node at all. A flat dataset forces the axis
+	 * to include the limit, which is the one thing the chart exists to show.
+	 */
+	flat_line(name, value, length) {
+		return { name: name, chartType: "line", values: new Array(length).fill(value) };
+	}
+
+	/** The acceptance criteria as lines on an axis, in the output's own unit. */
+	limit_lines(acceptance, length) {
+		if (!acceptance) return [];
+		const out = [];
+		if (acceptance.operator !== ">=" && acceptance.max_value) {
+			out.push(this.flat_line(__("Max"), acceptance.max_value, length));
+		}
+		if (acceptance.operator !== "<=" && acceptance.min_value) {
+			out.push(this.flat_line(__("Min"), acceptance.min_value, length));
+		}
+		return out;
+	}
+
+	numeric(value) {
+		if (value === null || value === undefined || value === "") return null;
+		const n = Number(value);
+		return isNaN(n) ? null : n;
 	}
 
 	input_html(row, editable) {

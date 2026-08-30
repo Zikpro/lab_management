@@ -148,3 +148,20 @@ td.lm-result {
 	background: var(--alert-bg-danger);
 	color: var(--alert-text-danger);
 }
+
+/* Charts under the sheet. Side by side where there is room, stacked on a
+   laptop -- a technician often has the worksheet in half a screen. */
+.lm-charts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 14px;
+}
+.lm-charts .lm-chart {
+	flex: 1 1 320px;
+	min-width: 280px;
+	border: 1px solid var(--border-color, #dde3ea);
+	border-radius: 6px;
+	padding: 4px 8px;
+}
+.lm-charts .chart-legend { font-size: 11px; }
