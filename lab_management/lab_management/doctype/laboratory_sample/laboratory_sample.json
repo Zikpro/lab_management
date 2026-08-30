@@ -346,5 +346,7 @@
  "title_field": "sample_description",
  "track_changes": 1,
  "allow_import": 1,
- "description": "One identified sample. The identifying details differ by material, so only the relevant ones are shown."
+ "description": "One identified sample. The identifying details differ by material, so only the relevant ones are shown.",
+ "search_fields": "sample_description,job,material_stream",
+ "show_title_field_in_link": 1
 }

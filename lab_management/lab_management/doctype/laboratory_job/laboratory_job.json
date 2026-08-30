@@ -228,5 +228,8 @@
  "autoname": "naming_series:",
  "track_changes": 1,
  "allow_import": 1,
- "description": "A batch of samples received from one client, or raised against one of the company's own projects."
+ "description": "A batch of samples received from one client, or raised against one of the company's own projects.",
+ "search_fields": "customer,site_location,date_received",
+ "show_title_field_in_link": 1,
+ "title_field": "customer"
 }
