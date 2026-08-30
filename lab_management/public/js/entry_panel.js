@@ -172,27 +172,35 @@ lab_management.EntryPanel = class EntryPanel {
 	draw_charts(layout) {
 		const target = this.wrapper.find(".lm-charts").empty();
 		if (!target.length || typeof frappe.Chart === "undefined") return;
+		if (this.frm.is_new()) return;
 
-		const limits = this.acceptance_by_code();
+		// Ask the server which limits actually govern. The method snapshot is
+		// only the fallback: a specification on the job overrides it, and the
+		// verdict has always been decided that way -- so reading the snapshot
+		// drew one number as "the limit" beside a verdict decided by another.
+		frappe
+			.call({
+				method: "lab_management.lab_management.doctype.test_worksheet.test_worksheet.governing_limits",
+				args: { worksheet: this.frm.doc.name },
+			})
+			.then((r) => this.paint(target, layout, this.by_code(r && r.message)));
+	}
+
+	by_code(rules) {
+		const out = {};
+		(rules || []).forEach((r) => {
+			out[r.output_code] = r;
+		});
+		return out;
+	}
+
+	paint(target, layout, limits) {
+		target.empty();
 		let drawn = 0;
 		drawn += this.chart_by_specimen(target, layout, limits) ? 1 : 0;
 		drawn += this.chart_against_limit(target, layout, limits) ? 1 : 0;
-		if (!drawn) target.remove();
-	}
-
-	/** Acceptance criteria, as the method froze them onto this worksheet. */
-	acceptance_by_code() {
-		let snapshot = {};
-		try {
-			snapshot = JSON.parse(this.frm.doc.method_snapshot || "{}");
-		} catch (e) {
-			return {};
-		}
-		const by_code = {};
-		(snapshot.acceptance || []).forEach((a) => {
-			by_code[a.output_code] = a;
-		});
-		return by_code;
+		if (!drawn) target.hide();
+		else target.show();
 	}
 
 	/**

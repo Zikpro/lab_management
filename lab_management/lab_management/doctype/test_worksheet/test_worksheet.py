@@ -746,3 +746,34 @@ def upload_readings(worksheet, content):
 	doc.save()
 	frappe.db.commit()
 	return {"placed": placed, "worksheet": doc.name}
+
+
+@frappe.whitelist()
+def governing_limits(worksheet):
+	"""The limits this worksheet is actually judged against, for the charts.
+
+	Not the method's acceptance rows. The specification named on the job wins
+	over them -- the same test is acceptable for a sub-base and not for a
+	wearing course -- and the verdict has always been decided that way.
+
+	The charts read the method snapshot when they were first written, so on any
+	worksheet whose job carried a specification they drew the method's fallback
+	limit beside a verdict decided by the specification's. Two different numbers
+	on one screen, both labelled as the limit, and the one drawn as a line was
+	the one that did not apply.
+	"""
+	doc = frappe.get_doc("Test Worksheet", worksheet)
+	doc.check_permission("read")
+	rules = doc.governing_rules(doc.get_method())
+	return [
+		{
+			"output_code": r.output_code,
+			"operator": r.operator,
+			"min_value": r.min_value,
+			"max_value": r.max_value,
+			"source": _("Specification {0}").format(doc.specification)
+			if doc.specification and getattr(r, "parenttype", "") == "Specification"
+			else _("Method"),
+		}
+		for r in rules
+	]
