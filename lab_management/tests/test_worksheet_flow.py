@@ -232,6 +232,32 @@ class TestWorksheetFlow(FrappeTestCase):
 		self.assertEqual(amended.certificate_no, original_number)
 		self.assertEqual(amended.certificate_revision, 1)
 
+	def test_amending_the_same_cancelled_worksheet_twice_is_refused_cleanly(self):
+		# B160: Frappe names an amendment `<name>-1` and only increments when
+		# the thing being amended is itself an amendment. Reopening the
+		# ORIGINAL cancelled worksheet (not the amendment already made from
+		# it) and amending again asks for `<name>-1` a second time, which is
+		# a raw DuplicateEntryError without the guard in validate().
+		doc = self.make_worksheet()
+		doc.insert()
+		self.fill(doc, {1: {"m1": 2307.5, "m2": 689.5}, 2: {"m1": 2322.4, "m2": 673.9}})
+		doc.save()
+		doc.submit()
+		doc.reload()
+		original_name = doc.name
+
+		doc.cancel()
+		first_amend = frappe.copy_doc(doc)
+		first_amend.amended_from = doc.name
+		first_amend.docstatus = 0
+		first_amend.insert()
+
+		second_amend = frappe.copy_doc(doc)
+		second_amend.amended_from = original_name
+		second_amend.docstatus = 0
+		with self.assertRaises(frappe.ValidationError):
+			second_amend.insert()
+
 	# ------------------------------------------------- a reading nobody took
 	#
 	# The value column is a Float, and a Float column cannot hold null, so a

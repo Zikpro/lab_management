@@ -24,6 +24,7 @@ class TestWorksheet(Document):
 	_verdicts = None
 
 	def validate(self):
+		self.validate_not_already_amended()
 		self.validate_specimen_count()
 		self.snapshot_method()
 		self.validate_method_matches_sample()
@@ -44,6 +45,25 @@ class TestWorksheet(Document):
 		self.reverse_internal_charge()
 
 	# ------------------------------------------------------------------ setup
+
+	def validate_not_already_amended(self):
+		"""Frappe names every amendment of a document `<name>-1` — it only
+		increments when the thing being amended is itself an amendment. So
+		amending the same cancelled worksheet a second time (reopen the
+		original, not the amendment already made from it, and Amend again)
+		asks for `<name>-1` twice and dies on a duplicate-entry error the
+		user cannot make sense of. Catch it here and point at the amendment
+		that already exists."""
+		if not self.is_new() or not self.amended_from:
+			return
+		existing = frappe.db.get_value("Test Worksheet", {"amended_from": self.amended_from}, "name")
+		if existing:
+			frappe.throw(
+				_("{0} was already amended as {1}. Open {1} instead of amending {0} again.").format(
+					self.amended_from, existing
+				),
+				title=_("Already Amended"),
+			)
 
 	def validate_specimen_count(self):
 		if self.specimen_count is not None and int(self.specimen_count) < 1:
