@@ -26,6 +26,7 @@ APP_DOCTYPES = (
 	"Test Worksheet",
 	"Specification",
 	"Laboratory Settings",
+	"Lab Record",
 )
 
 

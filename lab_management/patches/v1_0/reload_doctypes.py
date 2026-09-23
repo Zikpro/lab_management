@@ -30,6 +30,8 @@ DOCTYPES = (
 	"test_method_input",
 	"test_method_formula",
 	"test_method_acceptance",
+	"lab_record",
+	"lab_record_file",
 )
 
 

@@ -29,6 +29,8 @@ LAB_ROLES = (
 SETUP_STEPS = (
 	"setup_roles",
 	"sync_workspace",
+	"remove_orphan_sidebars",
+	"sync_workspace_sidebar",
 	"backfill_reading_taken",
 	"seed_methods_if_never_seeded",
 	"ensure_asset_calibration_field",
@@ -165,16 +167,50 @@ def ensure_settings_defaults():
 		"unassessed_note": (
 			"Reported without assessment: no acceptance limit is configured for this test."
 		),
+		# These carry a plain DocField `default`, which only applies at record
+		# creation. Found empty on a long-lived site (default_specimen_count
+		# missing meant validate_counts() refused every single save of this
+		# Singleton, however unrelated the change), so they get the same
+		# backfill as the fields above rather than trusting the JSON default
+		# to have reached the row.
+		"default_specimen_count": 2,
+		"default_rounding_precision": 2,
+		"standard_turnaround_days": 5,
+		"sample_retention_days": 90,
+		"sample_naming_series": "GEO-.#####",
+		"certificate_naming_series": "CERT-.YYYY.-.####",
+		# NOT calibration_alert_days: it has no JSON default on purpose --
+		# left blank, `check_calibration()` honours that as "use the 14-day
+		# DEFAULT_ALERT_DAYS constant", and calibration_alert_days = 0 is a
+		# deliberate "alert immediately" setting seen on Frappe Cloud. Either
+		# reading here would be wrong; only a genuinely-missing row is safe to
+		# fill, and this field's genuinely-missing state is not a defect.
 	}
 
 	# Laboratory Settings is a Single: it has no table of its own, its values
 	# live in tabSingles, so has_column would always be false here.
+	#
+	# Row-missing, not a truthiness (or even an `is None`) check on the
+	# returned value: `frappe.db.get_single_value` casts an absent Int/Check
+	# field through cint/cint, so a genuinely-missing row and a deliberate 0
+	# are BOTH read back as 0 -- there is no way to tell them apart once the
+	# value has passed through that cast. default_rounding_precision = 0 and
+	# calibration_alert_days = 0 are both legitimate values, and a truthiness
+	# check here would rewrite either on every migrate -- the same falsy-zero
+	# class this app already fixed once in the report filters (Calibration
+	# Due "within 0 days"). Reading the Singles row directly, before any
+	# type cast, is the only way to see "no row" as anything other than 0.
 	meta = frappe.get_meta("Laboratory Settings")
+	present = {
+		row[0]
+		for row in frappe.db.sql(
+			"select field from tabSingles where doctype=%s", ("Laboratory Settings",)
+		)
+	}
 	missing = {
 		field: default
 		for field, default in required_defaults.items()
-		if meta.has_field(field)
-		and not frappe.db.get_single_value("Laboratory Settings", field)
+		if meta.has_field(field) and field not in present
 	}
 	if missing:
 		for field, default in missing.items():
