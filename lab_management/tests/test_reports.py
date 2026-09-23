@@ -14,7 +14,12 @@ from frappe.desk.query_report import run
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
-from lab_management.tests.test_worksheet_flow import ensure_acv_method, ensure_customer, ensure_technician
+from lab_management.tests.test_worksheet_flow import (
+	ensure_acv_method,
+	ensure_company,
+	ensure_customer,
+	ensure_technician,
+)
 
 
 def rows_of(report, filters=None):
@@ -145,7 +150,7 @@ class TestOperationalReports(FrappeTestCase):
 		if not item:
 			self.skipTest("no fixed-asset Item to build a test Asset from")
 
-		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		company = ensure_company()
 		asset = frappe.get_doc({
 			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Report Test Sieve",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
@@ -185,7 +190,7 @@ class TestOperationalReports(FrappeTestCase):
 		if not item:
 			self.skipTest("no fixed-asset Item to build a test Asset from")
 
-		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		company = ensure_company()
 		asset = frappe.get_doc({
 			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Report Test Balance",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
@@ -218,7 +223,7 @@ class TestOperationalReports(FrappeTestCase):
 		if not item:
 			self.skipTest("no fixed-asset Item to build a test Asset from")
 
-		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		company = ensure_company()
 		asset = frappe.get_doc({
 			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Unused Company Vehicle",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,
@@ -268,9 +273,9 @@ class TestReportFilters(FrappeTestCase):
 	def make_project(self, name):
 		if frappe.db.exists("Project", {"project_name": name}):
 			return frappe.db.get_value("Project", {"project_name": name}, "name")
-		return frappe.get_doc({"doctype": "Project", "project_name": name}).insert(
-			ignore_permissions=True
-		).name
+		return frappe.get_doc({
+			"doctype": "Project", "project_name": name, "company": ensure_company(),
+		}).insert(ignore_permissions=True).name
 
 	def test_every_report_offers_project_and_a_date_range(self):
 		"""The filters are declared where the desk actually reads them."""

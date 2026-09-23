@@ -13,7 +13,12 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import nowdate
 
 from lab_management.billing import billable_worksheets, create_sales_invoice
-from lab_management.tests.test_worksheet_flow import ensure_acv_method, ensure_customer, ensure_technician
+from lab_management.tests.test_worksheet_flow import (
+	ensure_acv_method,
+	ensure_company,
+	ensure_customer,
+	ensure_technician,
+)
 
 BILLING_ITEM = "Lab Billing Test Item"
 RATE = 250.0
@@ -30,18 +35,23 @@ class TestBilling(FrappeTestCase):
 		frappe.db.rollback()
 
 	def price_test_method(self):
+		# Must come before the Item below: ensure_company() is what seeds the
+		# Item Group / UOM master data a fresh site has none of (B: CI fresh
+		# site has no setup-wizard fixtures). Calling it after the Item tried
+		# to link "Nos" is calling it too late to help.
+		company = ensure_company()
+
 		if not frappe.db.exists("Item", BILLING_ITEM):
 			frappe.get_doc({
 				"doctype": "Item", "item_code": BILLING_ITEM, "item_name": BILLING_ITEM,
 				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
-				"is_stock_item": 0,
+				"stock_uom": "Nos", "is_stock_item": 0,
 			}).insert(ignore_permissions=True)
 
 		# A price list in the company's own currency, so the rate asserted below
 		# is the rate charged. Borrowing whichever list a site happens to have
 		# means ERPNext converts it -- correctly -- and the assertion is then
 		# about the exchange rate rather than about billing.
-		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
 		currency = frappe.db.get_value("Company", company, "default_currency")
 		price_list = f"Lab Selling {currency}"
 		if not frappe.db.exists("Price List", price_list):
@@ -163,7 +173,7 @@ class TestBilling(FrappeTestCase):
 		self.assertRaises(frappe.ValidationError, create_sales_invoice, job.name)
 
 	def test_internal_work_is_never_invoiced(self):
-		company = getattr(self, "company", None) or (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		company = getattr(self, "company", None) or ensure_company()
 		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		project = project[0].name if project else frappe.get_doc(
 			{"doctype": "Project", "project_name": "Billing Guard Project", "company": company}
@@ -207,10 +217,7 @@ class TestBilling(FrappeTestCase):
 		# Invoice whose project belongs to somebody else --
 		# "Customer UNOPS does not belong to project PROJ-1406" -- and the test
 		# died on a real rule while trying to assert something unrelated.
-		company = getattr(self, "company", None) or (
-			frappe.defaults.get_defaults().get("company")
-			or frappe.db.get_value("Company", {}, "name")
-		)
+		company = getattr(self, "company", None) or ensure_company()
 		project = frappe.get_doc({
 			"doctype": "Project",
 			"project_name": f"Billing Link {frappe.generate_hash(length=6)}",

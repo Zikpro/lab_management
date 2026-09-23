@@ -5,11 +5,144 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, getdate, nowdate
+
+
+def ensure_erpnext_fixtures():
+	"""Item Group, UOM, Warehouse Type, Customer Group, Territory, and the
+	Standard Buying/Selling price lists -- what ERPNext's setup wizard seeds,
+	split across `install_fixtures.install()` (the master data) and
+	`install_defaults()` (price lists, which need a `currency` nobody has
+	supplied outside the wizard, so created directly here instead of calling
+	that function).
+
+	`bench install-app erpnext` alone does NOT run any of this; only the
+	setup wizard does. On this bench's shared site it ran years ago by hand,
+	so every test assuming e.g. an Item Group with `is_group=0` exists, or a
+	selling Price List, was actually depending on that, invisibly. A CI job
+	installs erpnext and stops there. Idempotent -- both calls are exactly
+	what a real setup wizard run performs, so repeating them is the same as
+	completing setup once.
+	"""
+	# Checked by TWO markers, not one: each FrappeTestCase test rolls its own
+	# transaction back at tearDown, and a test that only calls ensure_company()
+	# without going through billing/pricing can leave Item Group seeded while
+	# UOM never got far enough to be committed by that particular run. A
+	# single marker then reads "done" for the next test while "Nos" is
+	# genuinely absent, and Item creation dies on a Link it should have had.
+	if not (frappe.db.exists("Item Group", {"is_group": 0}) and frappe.db.exists("UOM", "Nos")):
+		from erpnext.setup.setup_wizard.operations.install_fixtures import install
+
+		# install(country=None) crashes: get_preset_records() does
+		# `country.replace(...)` unconditionally for the territory it seeds
+		# named after the country. A real setup wizard run always supplies one.
+		install(country="United Kingdom")
+
+	# Global Defaults.default_currency ships hardcoded to INR (its own DocField
+	# default). `billing.py` never sets an invoice's price list or currency
+	# itself -- deliberately, "rates, taxes and currency are ERPNext's
+	# business, not this app's" -- so `set_missing_values()` resolves both
+	# from whatever the site's own settings say. Left unset, that is INR,
+	# and a Sales Invoice against a USD receivable account then refuses to
+	# post: "Party Account ... currency (USD) and document currency (INR)
+	# should be same". This is exactly the gap already logged against the
+	# shared dev bench (`project_lab_management_deliverables_16aug`) as
+	# Kamran's call, not a defect -- setting it here is scoped to what THIS
+	# fresh site needs to run its own tests, not a change to any app default.
+	if frappe.db.get_single_value("Global Defaults", "default_currency") != "USD":
+		frappe.db.set_single_value("Global Defaults", "default_currency", "USD")
+	if frappe.db.get_single_value("Selling Settings", "selling_price_list") != "Standard Selling":
+		frappe.db.set_single_value("Selling Settings", "selling_price_list", "Standard Selling")
+	frappe.clear_cache()
+
+	if not frappe.db.exists("Price List", {"selling": 1}):
+		frappe.get_doc({
+			"doctype": "Price List", "price_list_name": "Standard Selling",
+			"enabled": 1, "selling": 1, "currency": "USD",
+		}).insert(ignore_permissions=True)
+	if not frappe.db.exists("Price List", {"buying": 1}):
+		frappe.get_doc({
+			"doctype": "Price List", "price_list_name": "Standard Buying",
+			"enabled": 1, "buying": 1, "currency": "USD",
+		}).insert(ignore_permissions=True)
+
+	# Also setup-wizard-only: no Fiscal Year at all means every GL posting
+	# (a Journal Entry, an invoice) throws FiscalYearError regardless of how
+	# correct everything else is. A Fiscal Year cannot span more than a
+	# year, so this covers whatever calendar year the suite happens to run
+	# in rather than a fixed range that eventually goes stale.
+	if not frappe.db.exists(
+		"Fiscal Year", {"year_start_date": ["<=", nowdate()], "year_end_date": [">=", nowdate()]}
+	):
+		year = getdate(nowdate()).year
+		frappe.get_doc({
+			"doctype": "Fiscal Year", "year": f"Lab Test {year}",
+			"year_start_date": f"{year}-01-01", "year_end_date": f"{year}-12-31",
+		}).insert(ignore_permissions=True)
+
+
+def ensure_company():
+	"""A Company the tests can post against.
+
+	ERPNext ships Country and Currency as fixtures, but never creates a
+	Company -- that is deliberately left to the setup wizard. `bench
+	run-tests` locally runs each app's `before_tests` hook, which on this
+	bench's shared site finds one already there from years of manual use, so
+	this gap was invisible. CI does not run `before_tests` at all (B158) and
+	starts every job on a genuinely bare site, where `frappe.get_all
+	("Company", limit=1)[0]` is an IndexError and everything downstream --
+	Projects, invoices, Journal Entries, chart of accounts lookups -- has
+	nowhere to post. Creating one here also gives every test its chart of
+	accounts, since Company.insert() builds the standard CoA by default.
+
+	Checked and created by a FIXED NAME, not `frappe.db.get_default
+	("company")`: each FrappeTestCase test runs in its own rolled-back
+	transaction, so a Company one test creates is gone by the time the next
+	test runs -- but a cached default read earlier in the same worker process
+	can still answer with its name, producing `LinkValidationError: Could not
+	find Company` instead of creating a fresh one. Checking existence by name
+	is not fooled by a stale cache the way a cached default read is.
+
+	The default IS set here, though, every call -- ERPNext code that does not
+	take a company argument (`get_party_account` building a Sales Invoice
+	from this app's own `billing.py`, among others) falls back to
+	`frappe.defaults`. Refreshing it on every call, not only at creation,
+	keeps it correct inside each test's own rolled-back transaction rather
+	than depending on a cached value surviving from one that already ran.
+	"""
+	# ERPNext's own `get_company_currency()` (erpnext/__init__.py) caches its
+	# answer in `frappe.flags.company_currency`, a plain process-level dict
+	# neither `frappe.db.rollback()` nor `frappe.clear_cache()` touches. The
+	# first test in a worker to ask about "Lab Test Company" before its
+	# Company row exists caches None against that name forever, and every
+	# later test -- even ones where the Company genuinely exists this time --
+	# gets told the company has no currency, which is how a USD company ends
+	# up building an invoice in INR. Reset it every call.
+	frappe.flags.company_currency = {}
+
+	name = "Lab Test Company"
+	if frappe.db.exists("Company", name):
+		frappe.db.set_default("company", name)
+		return name
+	existing = frappe.db.get_value("Company", {}, "name")
+	if existing:
+		frappe.db.set_default("company", existing)
+		return existing
+	ensure_erpnext_fixtures()
+	company = frappe.get_doc({
+		"doctype": "Company",
+		"company_name": name,
+		"abbr": "LTC",
+		"default_currency": "USD",
+		"country": "United Kingdom",
+	}).insert(ignore_permissions=True)
+	frappe.db.set_default("company", company.name)
+	return company.name
 
 
 def ensure_customer(name="UNOPS"):
 	if not frappe.db.exists("Customer", name):
+		ensure_erpnext_fixtures()
 		frappe.get_doc(
 			{
 				"doctype": "Customer",
@@ -374,7 +507,7 @@ class TestWorksheetFlow(FrappeTestCase):
 				frappe.get_doc({
 					"doctype": "Asset Category", "asset_category_name": "Test Lab Apparatus",
 				}).insert(ignore_permissions=True, ignore_mandatory=True)
-				category = [{"name": "Test Lab Apparatus"}]
+				category = [frappe._dict(name="Test Lab Apparatus")]
 			code = "Test Lab Apparatus Item"
 			frappe.get_doc({
 				"doctype": "Item", "item_code": code, "item_name": code,
@@ -383,7 +516,7 @@ class TestWorksheetFlow(FrappeTestCase):
 			}).insert(ignore_permissions=True, ignore_mandatory=True)
 			item = frappe._dict(name=code, asset_category=category[0].name)
 
-		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		company = ensure_company()
 		return frappe.get_doc({
 			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": asset_name,
 			"item_code": item.name, "asset_category": item.asset_category,

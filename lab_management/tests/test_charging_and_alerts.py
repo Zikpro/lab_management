@@ -17,7 +17,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
 from lab_management.tasks import check_calibration_expiry
-from lab_management.tests.test_worksheet_flow import ensure_acv_method, ensure_technician
+from lab_management.tests.test_worksheet_flow import ensure_acv_method, ensure_company, ensure_technician
 
 
 def account_of(root_type, company):
@@ -28,7 +28,7 @@ def account_of(root_type, company):
 
 class TestInternalCharge(FrappeTestCase):
 	def setUp(self):
-		self.company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		self.company = ensure_company()
 		self.method = ensure_acv_method()
 		self.settings = frappe.get_single("Laboratory Settings")
 
@@ -42,7 +42,7 @@ class TestInternalCharge(FrappeTestCase):
 			frappe.get_doc({
 				"doctype": "Item", "item_code": item, "item_name": item,
 				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
-				"is_stock_item": 0,
+				"stock_uom": "Nos", "is_stock_item": 0,
 			}).insert(ignore_permissions=True)
 
 		price_list = frappe.db.get_value("Price List", {"selling": 1}, "name")
@@ -60,7 +60,7 @@ class TestInternalCharge(FrappeTestCase):
 		self.settings.save(ignore_permissions=True)
 
 	def make_internal_worksheet(self):
-		company = getattr(self, "company", None) or (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		company = getattr(self, "company", None) or ensure_company()
 		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		project = project[0].name if project else frappe.get_doc(
 			{"doctype": "Project", "project_name": "Lab Charge Project", "company": company}
@@ -173,7 +173,7 @@ class TestCalibrationAlert(FrappeTestCase):
 		item = frappe.db.get_value("Item", {"is_fixed_asset": 1}, ["name", "asset_category"], as_dict=True)
 		if not item:
 			self.skipTest("no fixed-asset Item to build a test Asset from")
-		company = frappe.db.get_default("company") or frappe.get_all("Company", limit=1)[0].name
+		company = ensure_company()
 		asset = frappe.get_doc({
 			"doctype": "Asset", "asset_type": "Existing Asset", "asset_name": "Alert Test Balance",
 			"item_code": item.name, "asset_category": item.asset_category, "company": company,

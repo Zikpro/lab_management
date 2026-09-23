@@ -14,6 +14,8 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import nowdate
 
+from lab_management.tests.test_worksheet_flow import ensure_company
+
 
 class TestLaboratoryJob(FrappeTestCase):
 	def tearDown(self):
@@ -29,7 +31,7 @@ class TestLaboratoryJob(FrappeTestCase):
 		# The project has to belong to the company the job posts against, or
 		# ERPNext refuses it. Picking the first project on the site is fine on a
 		# single-company bench and wrong everywhere else.
-		company = (frappe.defaults.get_defaults().get("company") or frappe.db.get_value("Company", {}, "name"))
+		company = ensure_company()
 		project = frappe.get_all("Project", filters={"company": company}, limit=1)
 		if not project:
 			project = [
