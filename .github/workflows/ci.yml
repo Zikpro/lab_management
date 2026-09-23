@@ -12,8 +12,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PYTHON_VERSION: "3.11"
-  FRAPPE_BRANCH: "version-15"
+  PYTHON_VERSION: "3.14"
+  # Frappe version-16 declares engines.node >= 24 in its package.json, and
+  # `bench init` runs `yarn install --check-files` against it. Pinned below
+  # that, the bench never gets built and no test runs at all. Same lesson
+  # Block Management and ZikEco already hit (B: CI Node 24).
+  NODE_VERSION: "24"
+  FRAPPE_BRANCH: "version-16"
   APP_NAME: "lab_management"
   # HOME is NOT in the Actions `env` context, so ${{ env.HOME }} silently
   # resolves to "" and every working-directory would become /frappe-bench.
@@ -116,7 +121,7 @@ jobs:
           cache: pip
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
       - name: System deps
         run: |
           sudo apt-get update -qq
