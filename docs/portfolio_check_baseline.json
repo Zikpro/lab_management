@@ -1,0 +1,6 @@
+{
+ "C3 round() (use flt(); critical in filing paths)": 3,
+ "S2 whitelisted method with no explicit permission check": 1,
+ "S2 whitelisted method without type hints": 3,
+ "frappe.db.commit() outside test/patch guard": 3
+}
