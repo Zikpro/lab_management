@@ -14,6 +14,19 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 
+def a_project():
+	"""A Project to attach a record to, made here: a fresh site has none, and a test
+	that skips for want of one is how a suite lies."""
+	from lab_management.tests.test_worksheet_flow import ensure_company
+
+	existing = frappe.db.get_value("Project", {}, "name")
+	if existing:
+		return existing
+	return frappe.get_doc({
+		"doctype": "Project", "project_name": "Lab Record Project", "company": ensure_company(),
+	}).insert(ignore_permissions=True).name
+
+
 def ensure_coordinator(email="lab.coordinator@example.com"):
 	if not frappe.db.exists("User", email):
 		user = frappe.get_doc({
@@ -46,9 +59,7 @@ class TestLabRecord(FrappeTestCase):
 		self.assertIn("Lab Record", [item.link_to for item in sidebar.items if item.link_to])
 
 	def test_a_lab_coordinator_can_create_one_without_being_administrator(self):
-		project = frappe.db.get_value("Project", {}, "name")
-		if not project:
-			self.skipTest("no Project on this site to attach a record to")
+		project = a_project()
 
 		frappe.set_user(ensure_coordinator())
 		doc = frappe.get_doc({
@@ -67,3 +78,29 @@ class TestLabRecord(FrappeTestCase):
 		frappe.set_user(ensure_technician())
 		self.assertFalse(frappe.has_permission("Lab Record", "create"))
 		self.assertTrue(frappe.has_permission("Lab Record", "read"))
+
+
+class TestALabRecordNeedsNoProject(FrappeTestCase):
+	"""Client, 5 Oct 2026: 'project is mandatory and I don't want that'. Frappe will not let
+	a user switch off Mandatory on a standard field, so the app has to ship it optional."""
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def test_project_is_not_mandatory(self):
+		self.assertFalse(frappe.get_meta("Lab Record").get_field("project").reqd)
+
+	def test_a_record_saves_without_a_project(self):
+		doc = frappe.get_doc({"doctype": "Lab Record", "name1": "Calibration certificate"}).insert(ignore_permissions=True)
+		self.assertFalse(doc.project)
+
+	def test_a_lab_coordinator_can_save_one_without_a_project(self):
+		frappe.set_user(ensure_coordinator())
+		doc = frappe.get_doc({"doctype": "Lab Record", "name1": "Method statement"}).insert()
+		self.assertTrue(frappe.db.exists("Lab Record", doc.name))
+
+	def test_a_project_can_still_be_given(self):
+		project = a_project()
+		doc = frappe.get_doc({"doctype": "Lab Record", "name1": "Test record", "project": project}).insert(ignore_permissions=True)
+		self.assertEqual(doc.project, project)
