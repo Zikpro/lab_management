@@ -132,6 +132,22 @@ class TestBilling(FrappeTestCase):
 		# and the certificate is named, so a client query can be answered
 		self.assertIn(first.certificate_no, invoice.items[0].description)
 
+	def test_the_invoice_is_in_the_companys_currency_not_the_sites_default(self):
+		"""A new Sales Invoice starts with the SITE's default currency. On a site where that is not the
+		company's the invoice came out in the wrong currency and ERPNext refused it against the debtors
+		account -- which is what failed five tests here (23 Sep to 5 Oct 2026)."""
+		company = frappe.db.get_value("Company", {"name": "Lab Test Company"}, "name") or ensure_company()
+		company_currency = frappe.db.get_value("Company", company, "default_currency")
+		other = "EUR" if company_currency != "EUR" else "GBP"
+		self.assertTrue(frappe.db.exists("Currency", other))
+		frappe.db.set_default("currency", other)  # rolled back with the test
+
+		job = self.make_job()
+		self.certified_worksheet(job)
+		invoice = frappe.get_doc("Sales Invoice", create_sales_invoice(job.name))
+		self.assertEqual(invoice.currency, company_currency)
+		self.assertNotEqual(invoice.currency, other)
+
 	def test_a_test_is_never_billed_twice(self):
 		job = self.make_job()
 		self.certified_worksheet(job)

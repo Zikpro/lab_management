@@ -106,6 +106,13 @@ def make_sales_invoice(job):
 			"lab_test_worksheet": row.name,
 		})
 
+	# A new Sales Invoice starts with the SITE's default currency, and ERPNext only falls back to
+	# the company's own when that is blank (party.py: customer's currency, else the one passed,
+	# else the company's). On a site whose default currency is not the company's the invoice came
+	# out in the wrong currency and ERPNext refused it against the debtors account. Clearing it
+	# lets ERPNext choose: the customer's currency if it has one, otherwise the company's.
+	invoice.currency = None
+
 	# Rates, taxes and currency are ERPNext's business, not this app's.
 	invoice.set_missing_values()
 	invoice.run_method("set_taxes")
