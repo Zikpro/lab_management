@@ -263,9 +263,15 @@ def sync_workspace():
 		shipped = json.load(f)
 
 	doc = frappe.get_doc("Workspace", "Lab Management")
-	before = (doc.app, doc.icon, doc.type, doc.content, len(doc.links), len(doc.shortcuts))
+	# Frappe v16 dropped Workspace.app. A site upgraded from an older version still
+	# has the column, so `doc.app` worked there -- and raised AttributeError on every
+	# FRESH install, failing install-app itself (CI, 7 Nov 2026). Read it with get(),
+	# and set it only where the field still exists.
+	has_app = doc.meta.has_field("app")
+	before = (doc.get("app"), doc.icon, doc.type, doc.content, len(doc.links), len(doc.shortcuts))
 
-	doc.app = shipped["app"]
+	if has_app:
+		doc.app = shipped.get("app")
 	doc.icon = shipped["icon"]
 	# v16 made this mandatory and the workspace shipped without it, which
 	# leaves the record unsaveable and the page empty.
@@ -283,7 +289,7 @@ def sync_workspace():
 	for row in shipped["shortcuts"]:
 		doc.append("shortcuts", row)
 
-	if before != (doc.app, doc.icon, doc.type, doc.content, len(doc.links), len(doc.shortcuts)):
+	if before != (doc.get("app"), doc.icon, doc.type, doc.content, len(doc.links), len(doc.shortcuts)):
 		doc.save(ignore_permissions=True)
 		frappe.clear_cache()
 
