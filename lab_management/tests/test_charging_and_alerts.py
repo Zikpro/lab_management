@@ -17,7 +17,12 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
 from lab_management.tasks import check_calibration_expiry
-from lab_management.tests.test_worksheet_flow import ensure_acv_method, ensure_company, ensure_technician
+from lab_management.tests.test_worksheet_flow import (
+	ensure_acv_method,
+	ensure_company,
+	ensure_customer,
+	ensure_technician,
+)
 
 
 def account_of(root_type, company):
@@ -120,7 +125,7 @@ class TestInternalCharge(FrappeTestCase):
 
 	def test_external_work_is_never_charged_to_a_project(self):
 		self.configure()
-		customer = frappe.db.get_value("Customer", {}, "name")
+		customer = ensure_customer()
 		job = frappe.get_doc({
 			"doctype": "Laboratory Job", "customer": customer, "date_received": nowdate(),
 		}).insert(ignore_permissions=True)
@@ -187,7 +192,7 @@ class TestCalibrationAlert(FrappeTestCase):
 		"""The alert only covers apparatus the laboratory actually uses."""
 		method = ensure_acv_method()
 		job = frappe.get_doc({
-			"doctype": "Laboratory Job", "customer": frappe.db.get_value("Customer", {}, "name"),
+			"doctype": "Laboratory Job", "customer": ensure_customer(),
 			"date_received": nowdate(),
 		}).insert(ignore_permissions=True)
 		sample = frappe.get_doc({
@@ -282,7 +287,7 @@ class TestSegregationOfDuties(FrappeTestCase):
 
 	def make_worksheet(self, technician):
 		job = frappe.get_doc({
-			"doctype": "Laboratory Job", "customer": frappe.db.get_value("Customer", {}, "name"),
+			"doctype": "Laboratory Job", "customer": ensure_customer(),
 			"date_received": nowdate(),
 		}).insert(ignore_permissions=True)
 		sample = frappe.get_doc({
