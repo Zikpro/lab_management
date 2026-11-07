@@ -1,0 +1,56 @@
+{
+ "actions": [],
+ "creation": "2026-11-07 21:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "person_name",
+  "role",
+  "column_break_lsre",
+  "employee"
+ ],
+ "fields": [
+  {
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "As the report names them. Not everyone attending has an Employee record."
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Data",
+   "label": "Role",
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "e.g. Lab Technician, Site Engineer, Driver."
+  },
+  {
+   "fieldname": "column_break_lsre",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "Optional, when this person has an Employee record."
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-07 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Lab Site Report Engineer",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

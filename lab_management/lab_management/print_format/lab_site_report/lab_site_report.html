@@ -1,0 +1,134 @@
+{#-
+  The laboratory's daily site report, in the same layout as the surveyors' report so
+  a client receives one recognisable document from Geotech whichever team attended.
+  Client first (or "Internal work"), then who attended with what apparatus and in
+  what calibration, the samples taken, the three daily-survey questions, the work
+  done and the photographs. Empty sections are left out rather than printed blank.
+-#}
+{%- if letter_head and not no_letterhead -%}<div class="letter-head">{{ letter_head }}</div>{%- endif -%}
+{%- macro yn(flag) -%}
+  <td class="tick">{{ "" if flag else "&#10003;" }}</td><td class="tick">{{ "&#10003;" if flag else "" }}</td>
+{%- endmacro -%}
+
+<div class="lsr">
+
+  <div class="head">
+    <div class="t1">{{ _("Lab Site Report") }}</div>
+    <div class="t2">{{ frappe.utils.formatdate(doc.report_date, "d MMMM yyyy")|upper }}</div>
+  </div>
+
+  <table class="meta">
+    <tr><td class="l">{{ _("Client") }}</td>
+        <td class="v">{{ (frappe.db.get_value("Customer", doc.customer, "customer_name") or doc.customer) if doc.customer else (_("Internal work") if doc.is_internal else "&mdash;") }}</td></tr>
+    {% if doc.job %}<tr><td class="l">{{ _("Laboratory Job") }}</td><td class="v">{{ doc.job }}</td></tr>{% endif %}
+    {% if doc.project %}<tr><td class="l">{{ _("Project") }}</td>
+        <td class="v">{{ frappe.db.get_value("Project", doc.project, "project_name") or doc.project }}</td></tr>{% endif %}
+    {% if doc.location %}<tr><td class="l">{{ _("Location") }}</td><td class="v">{{ doc.location }}
+        {%- if doc.coordinates %} <span class="muted">({{ doc.coordinates }})</span>{% endif %}</td></tr>{% endif %}
+    <tr><td class="l">{{ _("Prepared by") }}</td>
+        <td class="v">{{ frappe.db.get_value("Employee", doc.prepared_by, "employee_name") if doc.prepared_by
+           else (frappe.db.get_value("User", doc.owner, "full_name") or doc.owner) }}</td></tr>
+    {% if doc.shift %}<tr><td class="l">{{ _("Shift") }}</td><td class="v">{{ doc.shift }}</td></tr>{% endif %}
+  </table>
+
+  {% if doc.equipment %}
+    <div class="h">{{ _("Equipment Used") }}</div>
+    <ul class="plain">
+      {% for e in doc.equipment %}
+        <li>{{ e.asset_name or e.asset }}
+          <span class="muted">&mdash; {{ _("calibration") }} {{ e.calibration_status or _("not recorded") }}
+          {%- if e.calibration_due %}, {{ _("due") }} {{ frappe.utils.formatdate(e.calibration_due) }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if doc.engineers %}
+    <div class="h">{{ _("Engineers / Technicians on Site") }}</div>
+    <ul class="plain">
+      {% for e in doc.engineers %}<li>{{ e.person_name }}{% if e.role %} &mdash; {{ e.role }}{% endif %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if doc.samples %}
+    <div class="h">{{ _("Samples Taken") }}</div>
+    <ul class="plain">
+      {% for s in doc.samples %}
+        {%- set sm = frappe.db.get_value("Laboratory Sample", s.sample, ["material_stream", "sample_description"], as_dict=True) or {} -%}
+        <li>{{ s.sample }}{% if sm.material_stream %} &mdash; {{ sm.material_stream }}{% endif %}
+          {%- if sm.sample_description %}: {{ sm.sample_description }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <div class="h">{{ _("Daily Survey") }}</div>
+  <table class="survey">
+    <tr><th>{{ _("Question") }}</th><th class="tick">{{ _("No") }}</th><th class="tick">{{ _("Yes") }}</th><th>{{ _("Details") }}</th></tr>
+    <tr><td>{{ _("Any accidents on site today?") }}</td>{{ yn(doc.accident_occurred) }}<td>{{ doc.accident_details or "" }}</td></tr>
+    <tr><td>{{ _("Any schedule delays occur?") }}</td>{{ yn(doc.delay_occurred) }}<td>{{ doc.delay_details or "" }}</td></tr>
+    <tr><td>{{ _("Any visitors on site?") }}</td>{{ yn(doc.visitors_on_site) }}<td>{{ doc.visitor_details or "" }}</td></tr>
+  </table>
+
+  {% if doc.work_completed %}
+    <div class="h">{{ _("Work Completed") }}</div>
+    <div class="prose">{{ doc.work_completed }}</div>
+  {% endif %}
+
+  {% if doc.labour %}
+    <div class="h">{{ _("Labour on Site") }}</div>
+    <ul class="plain">
+      {% for l in doc.labour %}
+        <li>{{ l.trade or _("Labour") }}{% if l.headcount %} &times; {{ l.headcount }}{% endif %}
+        {%- if l.hours_worked %} &mdash; {{ l.hours_worked }} {{ _("hours") }}{% endif %}
+        {%- if l.remarks %} &mdash; {{ l.remarks }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {%- set shown = doc.photos | selectattr("include_in_print") | list -%}
+  {% if shown %}
+    <div class="h pb">{{ _("Photographic Record") }}</div>
+    <table class="photos">
+      {% for row in shown|batch(2) %}
+        <tr>
+          {% for ph in row %}<td>{% if ph.image %}<img src="{{ ph.image }}">{% endif %}
+            {% if ph.caption %}<div class="cap">{{ ph.caption }}</div>{% endif %}</td>{% endfor %}
+          {% if row|length == 1 %}<td></td>{% endif %}
+        </tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+
+  <table class="sign">
+    <tr><td>{{ _("Prepared by") }}<div class="rule"></div></td><td>{{ _("Reviewed by") }}<div class="rule"></div></td></tr>
+  </table>
+
+</div>
+
+<style>
+  .lsr { font-family: "Helvetica Neue", Arial, sans-serif; color: #1c2430; font-size: 10pt; }
+  .lsr .head { border-bottom: 2px solid #0d2b52; padding-bottom: 6px; margin-bottom: 10px;
+               display: flex; justify-content: space-between; align-items: baseline; }
+  .lsr .t1 { font-size: 15pt; font-weight: bold; color: #0d2b52; }
+  .lsr .t2 { font-size: 12pt; font-weight: bold; color: #0d2b52; }
+  .lsr .meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  .lsr .meta td { padding: 2px 0; vertical-align: top; }
+  .lsr .meta .l { width: 130px; color: #0d2b52; font-weight: bold; }
+  .lsr .h { color: #0d2b52; font-weight: bold; font-size: 11pt; border-bottom: 1px solid #c9d4e2;
+            padding-bottom: 3px; margin: 16px 0 7px 0; page-break-after: avoid; }
+  .lsr .prose { line-height: 1.6; }
+  .lsr .muted { color: #6b7785; }
+  .lsr ul.plain { margin: 4px 0 4px 18px; padding: 0; }
+  .lsr ul.plain li { margin: 3px 0; }
+  .lsr table.survey { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .lsr table.survey th { background: #0d2b52; color: #fff; text-align: left; padding: 5px 7px; font-weight: normal; }
+  .lsr table.survey td { border-bottom: 1px solid #dde3ea; padding: 5px 7px; }
+  .lsr .tick { width: 46px; text-align: center; color: #c1780c; font-weight: bold; }
+  .lsr .pb { page-break-before: always; }
+  .lsr table.photos { width: 100%; border-collapse: collapse; }
+  .lsr table.photos td { width: 50%; padding: 5px; vertical-align: top; }
+  .lsr table.photos img { width: 100%; border: 1px solid #dde3ea; }
+  .lsr table.photos .cap { font-size: 9pt; color: #4c5a68; padding-top: 3px; }
+  .lsr table.sign { width: 100%; margin-top: 26px; border-collapse: collapse; }
+  .lsr table.sign td { width: 50%; padding: 0 18px 0 0; font-size: 10pt; color: #4c5a68; vertical-align: bottom; }
+  .lsr table.sign .rule { border-bottom: 1px solid #98a4b0; height: 34px; }
+</style>

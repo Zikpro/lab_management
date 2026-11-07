@@ -1,0 +1,58 @@
+{
+ "actions": [],
+ "creation": "2026-11-07 21:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "trade",
+  "headcount",
+  "hours_worked",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "trade",
+   "fieldtype": "Link",
+   "label": "Trade",
+   "options": "Designation",
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "headcount",
+   "fieldtype": "Int",
+   "label": "Headcount",
+   "non_negative": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "hours_worked",
+   "fieldtype": "Float",
+   "label": "Hours Worked",
+   "non_negative": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks",
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "e.g. trial pit excavation, sampling assistance."
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-07 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Lab Site Report Labour",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

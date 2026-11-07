@@ -8,3 +8,4 @@ lab_management.patches.v1_0.reapply_docperms
 lab_management.patches.v1_0.build_the_lab_sidebar
 lab_management.patches.v1_0.sync_the_lab_workspace
 lab_management.patches.v1_0.lab_record_project_is_optional
+lab_management.patches.v1_0.lab_site_report_joins_the_lab

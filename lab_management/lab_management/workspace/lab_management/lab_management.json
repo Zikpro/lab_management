@@ -18,7 +18,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Testing",
-   "link_count": 4,
+   "link_count": 5,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -31,6 +31,18 @@
    "link_to": "Laboratory Job",
    "link_type": "DocType",
    "onboard": 1,
+   "only_for_countries": "",
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Lab Site Report",
+   "link_count": 0,
+   "link_to": "Lab Site Report",
+   "link_type": "DocType",
+   "onboard": 0,
    "only_for_countries": "",
    "type": "Link"
   },
@@ -195,7 +207,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-08-01 00:00:00.000000",
+ "modified": "2026-11-07 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Lab Management",
  "name": "Lab Management",

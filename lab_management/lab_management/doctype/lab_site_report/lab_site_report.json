@@ -1,0 +1,388 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-07 21:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "tab_lsr_details",
+  "sec_lsr",
+  "naming_series",
+  "job",
+  "is_internal",
+  "customer",
+  "project",
+  "cb_lsr_1",
+  "report_date",
+  "shift",
+  "location",
+  "coordinates",
+  "prepared_by",
+  "company",
+  "sec_lsr_work",
+  "work_completed",
+  "tab_lsr_survey",
+  "engineers_section",
+  "engineers",
+  "equipment_section",
+  "equipment",
+  "samples_section",
+  "samples",
+  "sec_lsr_survey",
+  "accident_occurred",
+  "accident_details",
+  "delay_occurred",
+  "delay_details",
+  "visitors_on_site",
+  "visitor_details",
+  "tab_lsr_labour",
+  "labour_section",
+  "labour",
+  "tab_lsr_evidence",
+  "evidence_section",
+  "photos",
+  "sec_lsr_amend",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "tab_lsr_details",
+   "fieldtype": "Tab Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "sec_lsr",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "LSR-.YYYY.-",
+   "default": "LSR-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "fieldname": "job",
+   "fieldtype": "Link",
+   "label": "Laboratory Job",
+   "options": "Laboratory Job",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Optional. Choosing one fills Client, Project, Location and Coordinates from it."
+  },
+  {
+   "fieldname": "is_internal",
+   "fieldtype": "Check",
+   "label": "Internal Work",
+   "fetch_from": "job.is_internal",
+   "read_only": 1,
+   "default": "0",
+   "description": "Set from the job: internal work has no client."
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "Customer",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "fetch_from": "job.customer",
+   "fetch_if_empty": 1,
+   "mandatory_depends_on": "eval:!doc.is_internal",
+   "description": "Who this report is for. Required unless the job is internal work."
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project",
+   "options": "Project",
+   "fetch_from": "job.project",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "cb_lsr_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "report_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "shift",
+   "fieldtype": "Select",
+   "label": "Shift",
+   "options": "Day\nNight",
+   "default": "Day"
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "label": "Location",
+   "fetch_from": "job.site_location",
+   "fetch_if_empty": 1,
+   "description": "Where the work took place, typed directly."
+  },
+  {
+   "fieldname": "coordinates",
+   "fieldtype": "Data",
+   "label": "Coordinates",
+   "fetch_from": "job.coordinates",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "prepared_by",
+   "fieldtype": "Link",
+   "label": "Prepared By",
+   "options": "Employee",
+   "description": "Defaults to whoever is signed in."
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "description": "From the preparer's company. The letterhead prints this company."
+  },
+  {
+   "fieldname": "sec_lsr_work",
+   "fieldtype": "Section Break",
+   "label": "Work Completed"
+  },
+  {
+   "fieldname": "work_completed",
+   "fieldtype": "Text Editor",
+   "label": "Work Completed"
+  },
+  {
+   "fieldname": "tab_lsr_survey",
+   "fieldtype": "Tab Break",
+   "label": "Survey"
+  },
+  {
+   "fieldname": "engineers_section",
+   "fieldtype": "Section Break",
+   "label": "Engineers / Technicians on Site"
+  },
+  {
+   "fieldname": "engineers",
+   "fieldtype": "Table",
+   "label": "Engineers / Technicians on Site",
+   "options": "Lab Site Report Engineer",
+   "description": "Everyone who attended, as the report names them."
+  },
+  {
+   "fieldname": "equipment_section",
+   "fieldtype": "Section Break",
+   "label": "Equipment Used"
+  },
+  {
+   "fieldname": "equipment",
+   "fieldtype": "Table",
+   "label": "Equipment Used",
+   "options": "Test Equipment",
+   "description": "The lab's own apparatus. Its calibration status prints with it."
+  },
+  {
+   "fieldname": "samples_section",
+   "fieldtype": "Section Break",
+   "label": "Samples Taken"
+  },
+  {
+   "fieldname": "samples",
+   "fieldtype": "Table MultiSelect",
+   "label": "Samples Taken",
+   "options": "Lab Site Report Sample",
+   "description": "Laboratory Samples taken on this visit. Must belong to the chosen job."
+  },
+  {
+   "fieldname": "sec_lsr_survey",
+   "fieldtype": "Section Break",
+   "label": "Daily Survey"
+  },
+  {
+   "fieldname": "accident_occurred",
+   "fieldtype": "Check",
+   "label": "Any accidents on site today?"
+  },
+  {
+   "fieldname": "accident_details",
+   "fieldtype": "Small Text",
+   "label": "Accident details",
+   "depends_on": "accident_occurred",
+   "mandatory_depends_on": "accident_occurred"
+  },
+  {
+   "fieldname": "delay_occurred",
+   "fieldtype": "Check",
+   "label": "Any schedule delays occur?"
+  },
+  {
+   "fieldname": "delay_details",
+   "fieldtype": "Small Text",
+   "label": "Delay details",
+   "depends_on": "delay_occurred"
+  },
+  {
+   "fieldname": "visitors_on_site",
+   "fieldtype": "Check",
+   "label": "Any visitors on site?"
+  },
+  {
+   "fieldname": "visitor_details",
+   "fieldtype": "Small Text",
+   "label": "Who visited",
+   "depends_on": "visitors_on_site"
+  },
+  {
+   "fieldname": "tab_lsr_labour",
+   "fieldtype": "Tab Break",
+   "label": "Labour"
+  },
+  {
+   "fieldname": "labour_section",
+   "fieldtype": "Section Break",
+   "label": "Labour"
+  },
+  {
+   "fieldname": "labour",
+   "fieldtype": "Table",
+   "label": "Labour",
+   "options": "Lab Site Report Labour",
+   "description": "Labourers working with the team, e.g. on trial pits or sampling."
+  },
+  {
+   "fieldname": "tab_lsr_evidence",
+   "fieldtype": "Tab Break",
+   "label": "Evidence"
+  },
+  {
+   "fieldname": "evidence_section",
+   "fieldtype": "Section Break",
+   "label": "Photo Evidence"
+  },
+  {
+   "fieldname": "photos",
+   "fieldtype": "Table",
+   "label": "Photos",
+   "options": "Lab Site Report Photo"
+  },
+  {
+   "fieldname": "sec_lsr_amend",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Lab Site Report",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-11-07 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Lab Management",
+ "name": "Lab Site Report",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Lab Technician",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "amend": 1,
+   "share": 1
+  },
+  {
+   "role": "Lab Coordinator",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "share": 1
+  },
+  {
+   "role": "Lab Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "share": 1,
+   "delete": 1
+  },
+  {
+   "role": "Technical Reviewer",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Authorised Signatory",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "share": 1,
+   "delete": 1
+  }
+ ],
+ "search_fields": "customer,job,report_date",
+ "show_title_field_in_link": 1,
+ "sort_field": "report_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer",
+ "track_changes": 1
+}
