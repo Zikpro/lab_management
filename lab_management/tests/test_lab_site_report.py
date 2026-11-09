@@ -8,12 +8,19 @@ the apparatus used, the samples taken, three yes/no questions, work done, photos
 and the surveyors' version of it agreed on 7 Nov 2026 (CM-DSR-LAB-DUPLICATE-1).
 """
 
+import base64
+import io
 import json
 import os
+import re
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
+from frappe.utils.pdf import get_pdf
+from PIL import Image
+from pypdf import PdfReader
 
 from lab_management.tests.test_worksheet_flow import ensure_company, ensure_customer
 
@@ -140,3 +147,54 @@ class TestLabSiteReport(FrappeTestCase):
 		self.assertTrue(perms["Lab Technician"].get("create") and not perms["Lab Technician"].get("submit"))
 		self.assertTrue(perms["Lab Coordinator"].get("submit"))
 		self.assertFalse(perms["Technical Reviewer"].get("write"))
+
+
+# As the editor stores it: its wrapper, and an empty paragraph holding one invisible mark between lines.
+WORK = ('<div class="ql-editor read-mode"><p>Work Completed:</p><p>\u200e</p><p>\u200e- Took four undisturbed samples from '
+		"trial pit TP-1 and logged the strata against the approved investigation plan.</p><p>\u200e</p><p>\u200e- One sample "
+		"was disturbed in handling and will be taken again before the next stage of testing.</p><p>\u200e</p><p>\u200eRemarks:</p>"
+		"<p>\u200eThe remaining samples were sealed and labelled and should reach the laboratory before any further work "
+		"proceeds.</p><p>\u200e</p></div>")
+
+
+class TestLabSiteReportPrint(FrappeTestCase):
+	"""The same layout faults Abdullahi found on the Surveyor Report (SVR-2026-00001, 9 Nov 2026): a few lines and
+	three photos ran to four pages with the right edge of the text cut off. Measured on the PDF, which is what he holds."""
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def report(self):
+		ensure_company()
+		buffer = io.BytesIO()
+		Image.new("RGB", (900, 900), (120, 150, 90)).save(buffer, "JPEG")
+		picture = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
+		return frappe.get_doc({
+			"doctype": "Lab Site Report", "report_date": nowdate(), "shift": "Day", "customer": ensure_customer(),
+			"location": "Ceel Macaan quarry", "work_completed": WORK,
+			"photos": [{"image": picture, "caption": "", "include_in_print": 1} for _ in range(3)],
+		}).insert(ignore_permissions=True)
+
+	def html(self, doc):
+		return frappe.get_print(doc.doctype, doc.name, print_format="Lab Site Report")
+
+	def pdf(self, doc):
+		# A test site has no web server for the stylesheet link; the format's own styles are inline.
+		html = re.sub(r"<link[^>]*>|<script[^>]*></script>", "", self.html(doc))
+		with patch("frappe.utils.pdf.scrub_urls", lambda page: page):  # no absolute links to a host that is not served
+			return PdfReader(io.BytesIO(get_pdf(html, {"load-error-handling": "ignore", "load-media-error-handling": "ignore",
+													 # the page a company letterhead leaves
+													 "margin-top": "52mm", "margin-bottom": "44mm"})))
+
+	def test_a_few_lines_and_three_photos_fit_on_one_page(self):
+		self.assertEqual(len(self.pdf(self.report()).pages), 1)
+
+	def test_the_work_is_printed_whole(self):
+		text = " ".join(self.pdf(self.report()).pages[0].extract_text().split())
+		self.assertIn("taken again before the next stage of testing", text)
+		self.assertIn("reach the laboratory before any further work proceeds", text)
+
+	def test_the_editors_wrapper_and_blank_paragraphs_are_not_printed(self):
+		html = self.html(self.report())
+		self.assertNotIn('class="ql-editor', html)
+		self.assertNotIn("<p>\u200e</p>", html)
