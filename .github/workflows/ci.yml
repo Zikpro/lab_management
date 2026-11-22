@@ -27,7 +27,7 @@ env:
 jobs:
   lint:
     name: Lint (Ruff)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest became 26.04 (Nov 2026), which has no wkhtmltopdf package
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,7 +41,7 @@ jobs:
 
   stability:
     name: Stability (outbound timeouts)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest became 26.04 (Nov 2026), which has no wkhtmltopdf package
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -91,7 +91,7 @@ jobs:
 
   tests:
     name: Server Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest became 26.04 (Nov 2026), which has no wkhtmltopdf package
     needs: [lint]
     timeout-minutes: 45
     services:
@@ -180,7 +180,7 @@ jobs:
 
   success:
     name: CI Success
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest became 26.04 (Nov 2026), which has no wkhtmltopdf package
     needs: [lint, stability, tests]
     if: always()
     steps:
